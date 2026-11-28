@@ -39,6 +39,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -134,7 +135,7 @@ fun ruleIdeas(c: Capture, n: CapNode?, newId: () -> String): List<RuleIdea> {
 @Composable
 fun CaptureScreen(vm: MainViewModel, captureId: String, onClose: () -> Unit) {
     val ctx = LocalContext.current
-    BackHandler(onBack = onClose)
+    BackHandler(onBack = { com.zenecran.data.Store.pickTarget.value = null; onClose() })
     val cap by produceState<Capture?>(null, captureId) {
         value = withContext(Dispatchers.IO) { CaptureRepo.load(ctx, captureId) }
     }
@@ -145,6 +146,13 @@ fun CaptureScreen(vm: MainViewModel, captureId: String, onClose: () -> Unit) {
         }
     }
     var selected by remember(captureId) { mutableStateOf<CapNode?>(null) }
+    val pickFor by com.zenecran.data.Store.pickTarget.collectAsState()
+    val cfgNow by com.zenecran.data.Store.config.collectAsState()
+    val pickTitle = pickFor?.let { id -> cfgNow.allFeatures().firstOrNull { it.id == id }?.title }
+    val close = {
+        com.zenecran.data.Store.pickTarget.value = null
+        onClose()
+    }
     var note by remember(captureId) { mutableStateOf("") }
 
     Column(
@@ -154,7 +162,7 @@ fun CaptureScreen(vm: MainViewModel, captureId: String, onClose: () -> Unit) {
             .statusBarsPadding()
     ) {
         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Retour", tint = Z.textHi) }
+            IconButton(onClick = { close() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Retour", tint = Z.textHi) }
             Column(Modifier.weight(1f)) {
                 Text(cap?.label ?: "Capture", color = Z.textHi, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Text(
@@ -179,9 +187,13 @@ fun CaptureScreen(vm: MainViewModel, captureId: String, onClose: () -> Unit) {
         ) {
             item {
                 Text(
-                    if (selected == null) "Touche sur la capture l'élément ou la zone que tu veux bloquer."
-                    else "Élément choisi en couleur. Touche ailleurs pour en choisir un autre.",
-                    color = Z.textLo, fontSize = 13.sp,
+                    when {
+                        pickFor != null && selected == null -> "Touche le bouton où aller quand « ${pickTitle ?: "le contenu"} » est bloqué."
+                        pickFor != null -> "Bouton choisi en couleur. Touche ailleurs pour en choisir un autre."
+                        selected == null -> "Touche sur la capture l'élément ou la zone que tu veux bloquer."
+                        else -> "Élément choisi en couleur. Touche ailleurs pour en choisir un autre."
+                    },
+                    color = if (pickFor != null) Z.teal else Z.textLo, fontSize = 13.sp,
                 )
             }
             item {
@@ -198,7 +210,26 @@ fun CaptureScreen(vm: MainViewModel, captureId: String, onClose: () -> Unit) {
                     }
                 }
             }
-            val ideas = ruleIdeas(c, selected) { vm.newScheduleId() }
+            val target = selected
+            if (pickFor != null) {
+                if (target != null) {
+                    item {
+                        Button(
+                            onClick = {
+                                vm.setRuleTarget(pickFor!!, target)
+                                close()
+                            },
+                            enabled = target.usableId != null || target.label != null,
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(containerColor = Z.teal, contentColor = Z.onTeal),
+                        ) { Text("Aller ici : « ${(target.label ?: target.usableId ?: "sans nom").take(30)} »") }
+                    }
+                    if (target.usableId == null && target.label == null) {
+                        item { Text("Ce bouton n'a ni nom ni identifiant : choisis l'élément juste autour.", color = Z.amber, fontSize = 13.sp) }
+                    }
+                }
+            }
+            val ideas = if (pickFor != null) emptyList() else ruleIdeas(c, selected) { vm.newScheduleId() }
             if (ideas.isNotEmpty()) {
                 item { SectionTitle("RÈGLES PROPOSÉES") }
                 items(ideas, key = { it.title }) { idea ->
@@ -219,7 +250,7 @@ fun CaptureScreen(vm: MainViewModel, captureId: String, onClose: () -> Unit) {
                         ) { Text("Créer et activer") }
                     }
                 }
-            } else if (selected != null) {
+            } else if (selected != null && pickFor == null) {
                 item {
                     Text(
                         "Aucun repère fiable sur cet élément. Essaie un élément voisin (l'onglet, le titre…) ou envoie-moi la capture.",

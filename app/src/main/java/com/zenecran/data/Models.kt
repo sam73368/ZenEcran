@@ -1,7 +1,15 @@
 package com.zenecran.data
 
 /** Réglage d'une fonctionnalité bloquée (ex. Reels). budgetMin = 0 -> bloquée totalement. */
-data class RuleConfig(val enabled: Boolean = false, val budgetMin: Int = 0)
+data class RuleConfig(
+    val enabled: Boolean = false,
+    val budgetMin: Int = 0,
+    /** Où aller quand c'est bloqué : auto (accueil de l'appli), back, leave (quitter l'appli), click (bouton choisi). */
+    val action: String = "auto",
+    val targetId: String? = null,
+    val targetDesc: String? = null,
+    val targetName: String? = null,
+)
 
 /**
  * Plage horaire pendant laquelle des applis cochées sont interdites.

@@ -483,8 +483,14 @@ class GuardService : AccessibilityService() {
         if (now - lastFeatureAction > 8000 || lastFeatureId != d.id) featureAttempts = 0
         featureAttempts++
         val repeated = featureAttempts > 1
-        val goHome = featureAttempts >= 3 || !Store.config.value.featureBack
-        val redirected = !goHome && Detector.clickHome(screen, d)
+        val rc = Store.config.value.rules[d.id]
+        val action = rc?.action ?: "auto"
+        val goHome = featureAttempts >= 3 || action == "leave" || (action == "auto" && !Store.config.value.featureBack)
+        val redirected = !goHome && when (action) {
+            "back" -> false
+            "click" -> Detector.clickTarget(screen, listOfNotNull(rc?.targetId), listOfNotNull(rc?.targetDesc))
+            else -> Detector.clickHome(screen, d)
+        }
         if (!redirected) performGlobalAction(if (goHome) GLOBAL_ACTION_HOME else GLOBAL_ACTION_BACK)
         lastFeatureAction = now
         lastFeatureId = d.id

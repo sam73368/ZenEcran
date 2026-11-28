@@ -151,7 +151,41 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             deny()
             return
         }
-        Store.updateConfig { it.copy(rules = it.rules + (id to RuleConfig(enabled, budgetMin))) }
+        Store.updateConfig { it.copy(rules = it.rules + (id to old.copy(enabled = enabled, budgetMin = budgetMin))) }
+    }
+
+    /** Destination après un blocage (auto, back, leave). */
+    fun setRuleAction(id: String, action: String) {
+        val old = Store.config.value.rules[id] ?: RuleConfig()
+        Store.updateConfig { it.copy(rules = it.rules + (id to old.copy(action = action))) }
+    }
+
+    /** Destination = un bouton touché sur une capture. */
+    fun setRuleTarget(id: String, n: com.zenecran.data.CapNode) {
+        val old = Store.config.value.rules[id] ?: RuleConfig()
+        Store.updateConfig {
+            it.copy(
+                rules = it.rules + (
+                    id to old.copy(
+                        action = "click", targetId = n.usableId,
+                        targetDesc = n.desc?.takeIf { d -> d.isNotBlank() } ?: n.text?.takeIf { t -> t.isNotBlank() },
+                        targetName = n.label ?: n.usableId,
+                    )
+                    ),
+            )
+        }
+        messages.tryEmit("Destination enregistrée : « ${n.label ?: n.usableId} ».")
+    }
+
+    /** Lance le choix d'un bouton : sur une capture existante, ou via la bulle si aucune capture de l'appli. */
+    fun startPickTarget(featureId: String, captureId: String?) {
+        Store.pickTarget.value = featureId
+        if (captureId != null) {
+            Store.openCapture.value = captureId
+        } else {
+            Store.updateConfig { it.copy(captureMode = true) }
+            messages.tryEmit("Bulle activée : ouvre l'appli sur l'écran qui contient le bouton voulu, puis touche 📸.")
+        }
     }
 
     // ------------------------------------------------------------ plages horaires

@@ -108,12 +108,15 @@ object Detector {
      * Appuie sur l'onglet d'accueil de l'appli : d'abord par identifiant, puis par libellé
      * (description « Accueil », « Accueil, onglet 1 sur 6 »…, puis texte). Renvoie false s'il n'est pas visible.
      */
-    fun clickHome(ctx: ScreenCtx, d: FeatureDef): Boolean {
-        for (id in d.homeIds) if (clickById(ctx, id)) return true
-        if (d.homeDescs.isEmpty()) return false
+    fun clickHome(ctx: ScreenCtx, d: FeatureDef): Boolean = clickTarget(ctx, d.homeIds, d.homeDescs)
+
+    /** Appuie sur un bouton repéré par identifiant, sinon par description / texte. */
+    fun clickTarget(ctx: ScreenCtx, ids: List<String>, labels: List<String>): Boolean {
+        for (id in ids) if (clickById(ctx, id)) return true
+        if (labels.isEmpty()) return false
         fun matches(s: String?): Boolean {
             val v = s?.trim() ?: return false
-            return d.homeDescs.any { h ->
+            return labels.any { h ->
                 v.equals(h, true) || v.startsWith("$h,", true) || v.startsWith("$h ", true)
             }
         }

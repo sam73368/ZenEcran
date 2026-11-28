@@ -64,6 +64,7 @@ fun FeaturesScreen(vm: MainViewModel, padding: PaddingValues) {
     val installedPkgs = remember(ui.installed) { ui.installed.map { it.pkg }.toSet() }
     val labelOf = remember(ui.installed) { ui.installed.associate { it.pkg to it.label } }
     var showEditor by remember { mutableStateOf(false) }
+    var pickFor by remember { mutableStateOf<FeatureDef?>(null) }
 
     val feats = cfg.allFeatures()
     val customIds = cfg.customRules.map { it.id }.toSet()
@@ -110,6 +111,7 @@ fun FeaturesScreen(vm: MainViewModel, padding: PaddingValues) {
                             locked = locked,
                             vm = vm,
                             onDelete = if (f.id in customIds) ({ vm.deleteCustomRule(f.id) }) else null,
+                            onPick = { pickFor = f },
                         )
                     }
                 }
@@ -145,6 +147,59 @@ fun FeaturesScreen(vm: MainViewModel, padding: PaddingValues) {
             }
         }
         item { Spacer(Modifier.height(8.dp)) }
+    }
+
+    pickFor?.let { f ->
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        val caps by androidx.compose.runtime.produceState(emptyList<com.zenecran.data.Capture>(), f.pkg) {
+            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                com.zenecran.data.CaptureRepo.list(ctx).filter { it.pkg == f.pkg }
+            }
+        }
+        ModalBottomSheet(
+            onDismissRequest = { pickFor = null },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = Z.card,
+        ) {
+            Column(Modifier.padding(horizontal = 20.dp)) {
+                Text("Où aller quand « ${f.title} » est bloqué ?", color = Z.textHi, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "Choisis une capture de l'appli où le bouton voulu est visible (ex. l'onglet Chat), puis touche ce bouton sur la capture.",
+                    color = Z.textLo, fontSize = 13.sp,
+                )
+                Spacer(Modifier.height(12.dp))
+                caps.take(6).forEach { c ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable {
+                                vm.startPickTarget(f.id, c.id)
+                                pickFor = null
+                            }
+                            .padding(vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        AppIcon(c.pkg, size = 32.dp)
+                        Spacer(Modifier.width(12.dp))
+                        Text("${c.activityShort} · ${com.zenecran.data.CaptureRepo.when_(c)}", color = Z.textHi, modifier = Modifier.weight(1f))
+                        Text("Choisir", color = Z.teal)
+                    }
+                }
+                if (caps.isEmpty()) Text("Aucune capture de cette appli pour l'instant.", color = Z.amber, fontSize = 13.sp)
+                Spacer(Modifier.height(12.dp))
+                Button(
+                    onClick = {
+                        vm.startPickTarget(f.id, null)
+                        pickFor = null
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = Z.teal, contentColor = Z.onTeal),
+                ) { Text("Faire une nouvelle capture avec la bulle 📸") }
+                Spacer(Modifier.height(28.dp))
+            }
+        }
     }
 
     if (showEditor) {
@@ -290,6 +345,7 @@ private fun FeatureRow(
     locked: Boolean,
     vm: MainViewModel,
     onDelete: (() -> Unit)?,
+    onPick: () -> Unit,
 ) {
     Column(Modifier.padding(top = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -346,6 +402,24 @@ private fun FeatureRow(
                     "${usedSec / 60} / ${rc.budgetMin} min aujourd'hui",
                     color = Z.textLo, fontSize = 12.sp,
                 )
+            }
+        }
+        if (rc.enabled) {
+            Spacer(Modifier.height(10.dp))
+            Text("Ensuite, aller sur :", color = Z.textLo, fontSize = 12.sp)
+            Spacer(Modifier.height(4.dp))
+            Row(
+                Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                val chip = FilterChipDefaults.filterChipColors(selectedContainerColor = Z.teal, selectedLabelColor = Z.onTeal)
+                FilterChip(selected = rc.action == "auto", onClick = { vm.setRuleAction(f.id, "auto") }, label = { Text("Accueil de l'appli") }, colors = chip)
+                if (rc.action == "click" && rc.targetName != null) {
+                    FilterChip(selected = true, onClick = onPick, label = { Text("« ${rc.targetName.take(20)} »") }, colors = chip)
+                }
+                FilterChip(selected = false, onClick = onPick, label = { Text("Choisir un bouton…") }, colors = chip)
+                FilterChip(selected = rc.action == "back", onClick = { vm.setRuleAction(f.id, "back") }, label = { Text("Retour") }, colors = chip)
+                FilterChip(selected = rc.action == "leave", onClick = { vm.setRuleAction(f.id, "leave") }, label = { Text("Quitter l'appli") }, colors = chip)
             }
         }
         if (onDelete != null) {

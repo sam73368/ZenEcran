@@ -30,6 +30,9 @@ object Store {
     /** Capture à ouvrir dans l'inspecteur (demandée par le service quand on touche la bulle). */
     val openCapture = MutableStateFlow<String?>(null)
 
+    /** Règle dont on choisit la destination sur une capture (mode « choisir un bouton »). */
+    val pickTarget = MutableStateFlow<String?>(null)
+
     fun beat() {
         _beat.value = android.os.SystemClock.elapsedRealtime()
     }
@@ -86,7 +89,13 @@ object Store {
         c.limits.forEach { (k, v) -> limits.put(k, v) }
         o.put("limits", limits)
         val rules = JSONObject()
-        c.rules.forEach { (k, v) -> rules.put(k, JSONObject().put("e", v.enabled).put("b", v.budgetMin)) }
+        c.rules.forEach { (k, v) ->
+            rules.put(
+                k,
+                JSONObject().put("e", v.enabled).put("b", v.budgetMin).put("a", v.action)
+                    .put("ti", v.targetId ?: "").put("td", v.targetDesc ?: "").put("tn", v.targetName ?: ""),
+            )
+        }
         o.put("rules", rules)
         val schedules = JSONArray()
         c.schedules.forEach { s ->
@@ -145,7 +154,10 @@ object Store {
             o.optJSONObject("rules")?.let { r ->
                 r.keys().forEach { k ->
                     val x = r.getJSONObject(k)
-                    rules[k] = RuleConfig(x.optBoolean("e"), x.optInt("b"))
+                    rules[k] = RuleConfig(
+                        x.optBoolean("e"), x.optInt("b"), x.optString("a", "auto"),
+                        x.optString("ti").ifEmpty { null }, x.optString("td").ifEmpty { null }, x.optString("tn").ifEmpty { null },
+                    )
                 }
             }
             val schedules = mutableListOf<Schedule>()

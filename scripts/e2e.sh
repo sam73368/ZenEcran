@@ -167,6 +167,19 @@ if wait_log "BLOCK_FEATURE id=sc_spotlight action=redirect" 8; then ok "appui su
 sleep 2
 adb logcat -d -s FakeSnap:I | tail -1 | grep -q "TAB=Chat" && ok "revenu sur le Chat après Spotlight" || ko "pas revenu sur le Chat après Spotlight"
 
+section "Destination choisie"
+set_config '{"rules":{"sc_stories":{"e":true,"b":0,"a":"click","ti":"ngs_camera_icon_container","td":"Appareil","tn":"Appareil"}}}'
+adb shell am start -W -n $SC/.MainActivity --es tab Stories > /dev/null
+if wait_log "BLOCK_FEATURE id=sc_stories action=redirect" 8; then
+    sleep 2
+    adb logcat -d -s FakeSnap:I | tail -1 | grep -q "TAB=Appareil" && ok "Stories → onglet Appareil (destination choisie)" || ko "mauvaise destination ($(adb logcat -d -s FakeSnap:I | tail -1))"
+else
+    ko "Stories non bloqué avec destination choisie"
+fi
+set_config '{"rules":{"sc_stories":{"e":true,"b":0,"a":"leave"}}}'
+adb shell am start -W -n $SC/.MainActivity --es tab Stories > /dev/null
+if wait_log "BLOCK_FEATURE id=sc_stories action=home" 8; then ok "« Quitter l'appli » renvoie à l'écran d'accueil du téléphone"; else ko "« Quitter l'appli » non respecté"; fi
+
 section "Bulle de capture"
 set_config '{"cap":true,"rules":{"sc_stories":{"e":true,"b":0}}}'
 adb shell am start -W -n $SC/.MainActivity --es tab Stories > /dev/null
