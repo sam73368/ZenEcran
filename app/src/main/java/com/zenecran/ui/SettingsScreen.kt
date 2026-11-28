@@ -1,6 +1,9 @@
 package com.zenecran.ui
 
 import androidx.compose.foundation.background
+import com.zenecran.data.CaptureRepo
+import androidx.compose.runtime.produceState
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.size
@@ -69,6 +72,10 @@ fun SettingsScreen(vm: MainViewModel, padding: PaddingValues) {
     val clipboard = LocalClipboardManager.current
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val labelOf = remember(ui.installed) { ui.installed.associate { it.pkg to it.label } }
+    val openCap by Store.openCapture.collectAsState()
+    val captures by produceState(emptyList<com.zenecran.data.Capture>(), openCap) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { CaptureRepo.list(ctx) }
+    }
     var strictChoice by remember { mutableIntStateOf(0) }
     var confirmStrict by remember { mutableStateOf(false) }
     val strictOn = cfg.isStrict()
@@ -208,73 +215,43 @@ fun SettingsScreen(vm: MainViewModel, padding: PaddingValues) {
             }
         }
 
-        // Diagnostic
+        // Captures (débogage)
         item {
             ZenCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Mode diagnostic", color = Z.textHi, fontWeight = FontWeight.SemiBold)
+                        Text("Bulle de capture 📸", color = Z.textHi, fontWeight = FontWeight.SemiBold)
                         Text(
-                            "Pour réparer ou créer un blocage : active-le, ouvre l'appli sur l'écran voulu " +
-                                "(ex. une story) 3 secondes, reviens ici, choisis l'appli et partage la capture.",
+                            "Pour bloquer un écran précis : active la bulle, va sur l'écran dans l'appli, touche 📸, " +
+                                "puis touche sur la capture la zone à bloquer. Le blocage de contenu est en pause tant que la bulle est là.",
                             color = Z.textLo, fontSize = 13.sp,
                         )
                     }
                     Switch(
-                        checked = cfg.diagnostic,
-                        onCheckedChange = { vm.setDiagnostic(it) },
+                        checked = cfg.captureMode,
+                        onCheckedChange = { vm.setCaptureMode(it) },
                         colors = zenSwitchColors(),
                     )
                 }
-                if (cfg.diagnostic) {
+                if (captures.isNotEmpty()) {
                     Spacer(Modifier.height(12.dp))
-                    if (dumps.isEmpty()) {
-                        Text("Rien de capturé pour l'instant. Ouvre une appli quelques secondes puis reviens.", color = Z.amber, fontSize = 13.sp)
-                    } else {
-                        val sel = dumpPkg?.takeIf { it in dumps } ?: dumps.keys.last()
-                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            dumps.keys.forEach { p ->
-                                FilterChip(
-                                    selected = p == sel,
-                                    onClick = { dumpPkg = p },
-                                    label = { Text(labelOf[p] ?: p) },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = Z.teal,
-                                        selectedLabelColor = Z.onTeal,
-                                    ),
-                                )
-                            }
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        val dump = dumps[sel].orEmpty()
-                        Box(
+                    Text("Captures récentes", color = Z.textLo, fontSize = 12.sp)
+                    captures.take(6).forEach { c ->
+                        Row(
                             Modifier
                                 .fillMaxWidth()
-                                .heightIn(max = 260.dp)
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(Z.bg)
-                                .padding(10.dp)
+                                .clickable { Store.openCapture.value = c.id }
+                                .padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            SelectionContainer {
-                                Text(
-                                    dump,
-                                    color = Z.textLo,
-                                    fontSize = 10.sp,
-                                    fontFamily = FontFamily.Monospace,
-                                    modifier = Modifier.verticalScroll(rememberScrollState()),
-                                )
+                            AppIcon(c.pkg, size = 32.dp)
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(c.label, color = Z.textHi, fontSize = 14.sp)
+                                Text("${c.activityShort} · ${CaptureRepo.when_(c)}", color = Z.textLo, fontSize = 11.sp, maxLines = 1)
                             }
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(onClick = {
-                                clipboard.setText(AnnotatedString(dump))
-                                vm.say("Capture copiée.")
-                            }) { Text("Copier") }
-                            Button(
-                                onClick = { shareDumpFile(ctx, sel, labelOf[sel] ?: sel, dump) },
-                                colors = ButtonDefaults.buttonColors(containerColor = Z.teal, contentColor = Z.onTeal),
-                            ) { Text("Partager") }
+                            Text("Ouvrir", color = Z.teal, fontSize = 13.sp)
                         }
                     }
                 }

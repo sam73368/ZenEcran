@@ -42,6 +42,8 @@ class GuardService : AccessibilityService() {
     private val main = Handler(Looper.getMainLooper())
     private val worker: ExecutorService = Executors.newSingleThreadExecutor()
     private var overlay: BlockOverlay? = null
+    private var bubble: CaptureBubble? = null
+    private var capturing = false
 
     /** Dernier paquet vu dans un événement (secours si la liste des fenêtres est vide). */
     private var eventPkg: String? = null
@@ -93,6 +95,7 @@ class GuardService : AccessibilityService() {
         Store.init(this)
         Z.apply(Store.config.value)
         overlay = BlockOverlay(this)
+        bubble = CaptureBubble(this) { capture() }
         refreshLists()
         main.removeCallbacks(ticker)
         main.post(ticker)
@@ -143,6 +146,7 @@ class GuardService : AccessibilityService() {
         main.removeCallbacks(ticker)
         main.removeCallbacks(quickScan)
         overlay?.hide()
+        bubble?.hide()
         Store.flushDaily()
     }
 
@@ -272,6 +276,7 @@ class GuardService : AccessibilityService() {
 
         val winPkg = currentApp()
         val usagePkg = UsageRepo.lastForeground
+        updateBubble(winPkg)
         if (nowElapsed - lastFgLog > 5000) {
             lastFgLog = nowElapsed
             Log.i(TAG, "FG fenetre=$winPkg journal=$usagePkg evenement=$eventPkg")
@@ -438,6 +443,8 @@ class GuardService : AccessibilityService() {
     // ---------------------------------------------------------------- blocage fonctionnalité
 
     private fun featureStep(pkg: String, cfg: Config, countBudget: Boolean) {
+        // Mode capture : on laisse l'utilisateur aller sur l'écran qu'il veut capturer.
+        if (cfg.captureMode) return
         val defs = cfg.allFeatures().filter { it.pkg == pkg && cfg.rules[it.id]?.enabled == true }
         if (defs.isEmpty()) return
         val nowElapsed = SystemClock.elapsedRealtime()
@@ -488,6 +495,97 @@ class GuardService : AccessibilityService() {
             val appName = labelOf(d.pkg)
             val msg = if (hard) "${d.title} est bloqué sur $appName" else "Budget ${d.title} épuisé pour aujourd'hui"
             Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    // ---------------------------------------------------------------- bulle de capture
+
+    private fun updateBubble(fg: String?) {
+        val b = bubble ?: return
+        if (Store.config.value.captureMode) {
+            if (!b.isShowing) b.show()
+            if (!capturing) b.setVisible(fg != packageName)
+        } else if (b.isShowing) {
+            b.hide()
+        }
+    }
+
+    /** Touche la bulle : relevé de l'écran + capture d'image, puis ouverture de l'inspecteur dans Zen Écran. */
+    private fun capture() {
+        if (capturing) return
+        val pkg = currentApp() ?: return
+        capturing = true
+        val screen = screenFor(pkg, withActivity = true)
+        val nodes = try {
+            Detector.collect(screen)
+        } catch (t: Throwable) {
+            Log.e(TAG, "capture", t)
+            emptyList()
+        }
+        bubble?.setVisible(false)
+        main.postDelayed({
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                try {
+                    takeScreenshot(
+                        android.view.Display.DEFAULT_DISPLAY, mainExecutor,
+                        object : TakeScreenshotCallback {
+                            override fun onSuccess(r: ScreenshotResult) {
+                                val hw = android.graphics.Bitmap.wrapHardwareBuffer(r.hardwareBuffer, r.colorSpace)
+                                val bmp = hw?.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
+                                r.hardwareBuffer.close()
+                                finishCapture(pkg, screen, nodes, bmp)
+                            }
+
+                            override fun onFailure(errorCode: Int) {
+                                Log.w(TAG, "capture image refusée ($errorCode)")
+                                finishCapture(pkg, screen, nodes, null)
+                            }
+                        },
+                    )
+                } catch (t: Throwable) {
+                    Log.e(TAG, "capture image", t)
+                    finishCapture(pkg, screen, nodes, null)
+                }
+            } else {
+                finishCapture(pkg, screen, nodes, null)
+            }
+        }, 300)
+    }
+
+    private fun finishCapture(pkg: String, screen: ScreenCtx, nodes: List<com.zenecran.data.CapNode>, bmp: android.graphics.Bitmap?) {
+        bubble?.setVisible(true)
+        val dm = resources.displayMetrics
+        val cap = com.zenecran.data.Capture(
+            id = "c" + System.currentTimeMillis(),
+            pkg = pkg,
+            label = labelOf(pkg),
+            activity = screen.activity,
+            time = System.currentTimeMillis(),
+            screenW = bmp?.width ?: dm.widthPixels,
+            screenH = bmp?.height ?: dm.heightPixels,
+            nodes = nodes,
+        )
+        val ctx = applicationContext
+        worker.execute {
+            try {
+                com.zenecran.data.CaptureRepo.save(ctx, cap, bmp)
+                Log.i(TAG, "CAPTURE_SAVED id=${cap.id} pkg=$pkg elements=${nodes.size} image=${bmp != null}")
+                main.post {
+                    capturing = false
+                    Store.openCapture.value = cap.id
+                    startActivity(
+                        Intent(this, com.zenecran.MainActivity::class.java)
+                            .putExtra("capture", cap.id)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                    )
+                }
+            } catch (t: Throwable) {
+                Log.e(TAG, "capture save", t)
+                main.post {
+                    capturing = false
+                    Toast.makeText(this, "Capture impossible : ${t.message}", Toast.LENGTH_LONG).show()
+                }
+            }
         }
     }
 

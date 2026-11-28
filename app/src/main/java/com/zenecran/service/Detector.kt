@@ -198,6 +198,32 @@ object Detector {
         return search(pager, 0, false)
     }
 
+    /** Relevé complet de l'écran pour une capture (tous les éléments, avec leur position). */
+    fun collect(ctx: ScreenCtx, max: Int = 2500): List<com.zenecran.data.CapNode> {
+        val out = ArrayList<com.zenecran.data.CapNode>()
+        val r = Rect()
+        for (root in ctx.roots) {
+            val stack = ArrayDeque<Pair<AccessibilityNodeInfo, Int>>()
+            stack.addLast(root to 0)
+            while (stack.isNotEmpty() && out.size < max) {
+                val (n, depth) = stack.removeLast()
+                n.getBoundsInScreen(r)
+                out += com.zenecran.data.CapNode(
+                    depth = depth,
+                    cls = n.className?.toString()?.substringAfterLast('.') ?: "?",
+                    id = n.viewIdResourceName?.substringAfter(":id/"),
+                    desc = n.contentDescription?.toString()?.take(200),
+                    text = n.text?.toString()?.take(200),
+                    l = r.left, t = r.top, r = r.right, b = r.bottom,
+                    sel = n.isSelected, click = n.isClickable, longClick = n.isLongClickable,
+                    scroll = n.isScrollable, visible = n.isVisibleToUser,
+                )
+                for (i in n.childCount - 1 downTo 0) n.getChild(i)?.let { stack.addLast(it to depth + 1) }
+            }
+        }
+        return out
+    }
+
     /** Résumé lisible de ce que le service « voit » (pour le mode diagnostic). */
     fun dump(ctx: ScreenCtx, maxLines: Int = 600): String {
         val sb = StringBuilder()

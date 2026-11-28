@@ -27,6 +27,9 @@ object Store {
     private val _beat = MutableStateFlow(0L)
     val beat: StateFlow<Long> = _beat.asStateFlow()
 
+    /** Capture à ouvrir dans l'inspecteur (demandée par le service quand on touche la bulle). */
+    val openCapture = MutableStateFlow<String?>(null)
+
     fun beat() {
         _beat.value = android.os.SystemClock.elapsedRealtime()
     }
@@ -109,6 +112,10 @@ object Store {
                     .put("labels", JSONArray(r.selectedLabels))
                     .put("ids", JSONArray(r.ids))
                     .put("acts", JSONArray(r.activities))
+                    .put("descs", JSONArray(r.descs))
+                    .put("titles", JSONArray(r.titles))
+                    .put("selIds", JSONArray(r.selectedIds))
+                    .put("sum", r.summary)
             )
         }
         o.put("custom", custom)
@@ -116,6 +123,7 @@ object Store {
         o.put("focus", c.focusUntil)
         o.put("strict", c.strictUntil)
         o.put("diag", c.diagnostic)
+        o.put("cap", c.captureMode)
         o.put("accent", c.accent)
         o.put("amoled", c.amoled)
         o.put("quote", c.quote)
@@ -169,7 +177,15 @@ object Store {
                     x.optJSONArray("ids")?.let { a -> for (j in 0 until a.length()) ids += a.getString(j) }
                     val acts = mutableListOf<String>()
                     x.optJSONArray("acts")?.let { a -> for (j in 0 until a.length()) acts += a.getString(j) }
-                    custom += CustomRule(x.getString("id"), x.getString("pkg"), x.optString("title", "Règle"), lb, ids, acts)
+                    fun list(k: String): List<String> {
+                        val out = mutableListOf<String>()
+                        x.optJSONArray(k)?.let { a -> for (j in 0 until a.length()) out += a.getString(j) }
+                        return out
+                    }
+                    custom += CustomRule(
+                        x.getString("id"), x.getString("pkg"), x.optString("title", "Règle"), lb, ids, acts,
+                        list("descs"), list("titles"), list("selIds"), x.optString("sum", "Règle personnalisée"),
+                    )
                 }
             }
             Config(
@@ -181,6 +197,7 @@ object Store {
                 focusUntil = o.optLong("focus", 0L),
                 strictUntil = o.optLong("strict", 0L),
                 diagnostic = o.optBoolean("diag", false),
+                captureMode = o.optBoolean("cap", false),
                 accent = o.optInt("accent", 0),
                 amoled = o.optBoolean("amoled", false),
                 quote = o.optString("quote", ""),

@@ -22,11 +22,22 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
+        handle(intent)
         setContent {
             ZenTheme {
                 val vm: MainViewModel = viewModel()
                 ZenApp(vm)
             }
         }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        handle(intent)
+    }
+
+    /** Ouverture demandée par la bulle de capture. */
+    private fun handle(intent: android.content.Intent?) {
+        intent?.getStringExtra("capture")?.let { Store.openCapture.value = it }
     }
 }

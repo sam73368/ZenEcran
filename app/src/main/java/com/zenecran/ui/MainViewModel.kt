@@ -277,6 +277,25 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         Store.updateConfig { it.copy(customRules = it.customRules.filterNot { r -> r.id == id }, rules = it.rules - id) }
     }
 
+    // ------------------------------------------------------------ captures
+
+    fun setCaptureMode(on: Boolean) {
+        Store.updateConfig { it.copy(captureMode = on) }
+        if (on) messages.tryEmit("Bulle activée : va sur l'écran à bloquer et touche 📸. Le blocage de contenu est en pause.")
+    }
+
+    /** Crée la règle proposée, l'active et ferme la bulle pour pouvoir tester tout de suite. */
+    fun createRuleFromCapture(r: CustomRule) {
+        Store.updateConfig {
+            it.copy(
+                customRules = it.customRules + r,
+                rules = it.rules + (r.id to RuleConfig(true, 0)),
+                captureMode = false,
+            )
+        }
+        messages.tryEmit("Règle « ${r.title} » créée et activée. Bulle fermée : retourne dans l'appli pour tester.")
+    }
+
     fun say(msg: String) {
         messages.tryEmit(msg)
     }

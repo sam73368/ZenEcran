@@ -167,6 +167,28 @@ if wait_log "BLOCK_FEATURE id=sc_spotlight action=redirect" 8; then ok "appui su
 sleep 2
 adb logcat -d -s FakeSnap:I | tail -1 | grep -q "TAB=Chat" && ok "revenu sur le Chat après Spotlight" || ko "pas revenu sur le Chat après Spotlight"
 
+section "Bulle de capture"
+set_config '{"cap":true,"rules":{"sc_stories":{"e":true,"b":0}}}'
+adb shell am start -W -n $SC/.MainActivity --es tab Stories > /dev/null
+sleep 3
+has_log "BLOCK_FEATURE" && ko "blocage actif malgré la bulle (devrait être en pause)" || ok "blocage de contenu en pause pendant la capture"
+POS=$(adb logcat -d -s ZenEcran:I | grep "BUBBLE" | tail -1 | sed 's/.*x=\([0-9]*\) y=\([0-9]*\).*/\1 \2/')
+if [ -n "$POS" ]; then
+    ok "bulle affichée ($POS)"
+    shot 06_bulle
+    adb shell input tap $POS
+    if wait_log "CAPTURE_SAVED" 10; then
+        ok "capture enregistrée : $(adb logcat -d -s ZenEcran:I | grep CAPTURE_SAVED | tail -1 | sed 's/.*CAPTURE_SAVED //')"
+        sleep 3
+        top | grep -q $ZEN && ok "l'inspecteur de Zen Écran s'est ouvert" || ko "l'inspecteur ne s'est pas ouvert"
+        shot 07_inspecteur
+    else
+        ko "capture non enregistrée"
+    fi
+else
+    ko "bulle introuvable"
+fi
+
 section "Pas de faux positif"
 set_config '{"rules":{"ig_reels":{"e":true,"b":0},"ig_stories":{"e":true,"b":0},"fb_reels":{"e":true,"b":0},"fb_stories":{"e":true,"b":0},"fb_video":{"e":true,"b":0}}}'
 start $FB/.MainActivity

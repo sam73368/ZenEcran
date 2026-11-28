@@ -36,6 +36,11 @@ data class CustomRule(
     val selectedLabels: List<String> = emptyList(),
     val ids: List<String> = emptyList(),
     val activities: List<String> = emptyList(),
+    val descs: List<String> = emptyList(),
+    val titles: List<String> = emptyList(),
+    val selectedIds: List<String> = emptyList(),
+    /** Ce que la règle surveille, en mots simples (affiché dans la liste). */
+    val summary: String = "Règle personnalisée",
 )
 
 data class Config(
@@ -48,6 +53,8 @@ data class Config(
     val focusUntil: Long = 0L,
     val strictUntil: Long = 0L,
     val diagnostic: Boolean = false,
+    /** Bulle de capture affichée par-dessus les applis (le blocage de contenu est mis en pause). */
+    val captureMode: Boolean = false,
     // Personnalisation
     val accent: Int = 0,
     val amoled: Boolean = false,
@@ -62,8 +69,10 @@ data class Config(
     /** Fonctionnalités prédéfinies + règles personnalisées. */
     fun allFeatures(): List<FeatureDef> = Presets.features + customRules.map {
         FeatureDef(
-            id = it.id, pkg = it.pkg, title = it.title, subtitle = "Règle personnalisée",
+            id = it.id, pkg = it.pkg, title = it.title, subtitle = it.summary,
             ids = it.ids, selectedLabels = it.selectedLabels, activities = it.activities,
+            descs = it.descs, titles = it.titles, selectedIds = it.selectedIds,
+            homeDescs = listOf("Accueil", "Home"),
         )
     }
 
