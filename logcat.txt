@@ -1,0 +1,256 @@
+--------- beginning of main
+11-28 18:31:37.887  6230  6230 I ZenEcran: SERVICE_CONNECTED
+11-28 18:31:37.891  6230  6230 I ZenEcran: FG fenetre=com.google.android.apps.nexuslauncher journal=null evenement=null
+11-28 18:31:41.903  6230  6255 I ZenEcran: USAGE pkg=com.instagram.android journal=5007 interne=1002
+11-28 18:31:42.903  6230  6230 I ZenEcran: FG fenetre=com.instagram.android journal=com.instagram.android evenement=com.instagram.android
+11-28 18:31:45.914  6230  6255 I ZenEcran: USAGE pkg=com.instagram.android journal=9019 interne=5014
+11-28 18:31:47.918  6230  6230 I ZenEcran: FG fenetre=com.instagram.android journal=com.instagram.android evenement=com.instagram.android
+11-28 18:31:49.926  6230  6255 I ZenEcran: USAGE pkg=com.instagram.android journal=13031 interne=9026
+11-28 18:31:52.932  6230  6230 I ZenEcran: FG fenetre=com.instagram.android journal=com.instagram.android evenement=com.instagram.android
+11-28 18:31:53.937  6230  6255 I ZenEcran: USAGE pkg=com.instagram.android journal=17042 interne=13037
+11-28 18:31:57.947  6230  6230 I ZenEcran: FG fenetre=com.instagram.android journal=com.instagram.android evenement=com.instagram.android
+11-28 18:31:57.950  6230  6255 I ZenEcran: USAGE pkg=com.instagram.android journal=21054 interne=17048
+11-28 18:32:01.961  6230  6255 I ZenEcran: USAGE pkg=com.instagram.android journal=25066 interne=21061
+11-28 18:32:02.962  6230  6230 I ZenEcran: FG fenetre=com.instagram.android journal=com.instagram.android evenement=com.instagram.android
+11-28 18:32:05.974  6230  6255 I ZenEcran: USAGE pkg=com.instagram.android journal=29079 interne=25073
+11-28 18:32:07.978  6230  6230 I ZenEcran: FG fenetre=com.instagram.android journal=com.instagram.android evenement=com.instagram.android
+11-28 18:32:09.993  6230  6255 I ZenEcran: USAGE pkg=com.instagram.android journal=33095 interne=29089
+11-28 18:32:13.004  6230  6230 I ZenEcran: FG fenetre=com.instagram.android journal=com.instagram.android evenement=com.instagram.android
+11-28 18:32:14.009  6230  6255 I ZenEcran: USAGE pkg=com.instagram.android journal=37114 interne=33109
+11-28 18:32:18.018  6230  6230 I ZenEcran: FG fenetre=com.instagram.android journal=com.instagram.android evenement=com.instagram.android
+11-28 18:32:18.022  6230  6255 I ZenEcran: USAGE pkg=com.instagram.android journal=41126 interne=37120
+11-28 18:32:22.032  6230  6255 I ZenEcran: USAGE pkg=com.instagram.android journal=45137 interne=41132
+11-28 18:32:23.032  6230  6230 I ZenEcran: FG fenetre=com.instagram.android journal=com.instagram.android evenement=com.instagram.android
+11-28 18:32:26.043  6230  6255 I ZenEcran: USAGE pkg=com.instagram.android journal=49148 interne=45143
+11-28 18:32:28.047  6230  6230 I ZenEcran: FG fenetre=com.instagram.android journal=com.instagram.android evenement=com.instagram.android
+11-28 18:32:30.055  6230  6255 I ZenEcran: USAGE pkg=com.instagram.android journal=53160 interne=49154
+11-28 18:32:33.061  6230  6230 I ZenEcran: FG fenetre=com.instagram.android journal=com.instagram.android evenement=com.instagram.android
+11-28 18:32:34.066  6230  6255 I ZenEcran: USAGE pkg=com.instagram.android journal=57171 interne=53165
+11-28 18:32:38.078  6230  6230 I ZenEcran: FG fenetre=com.instagram.android journal=com.instagram.android evenement=com.instagram.android
+11-28 18:32:38.080  6230  6255 I ZenEcran: USAGE pkg=com.instagram.android journal=61185 interne=57177
+11-28 18:32:39.081  6230  6230 I ZenEcran: BLOCK_APP pkg=com.instagram.android reason=limit
+--------- beginning of main
+11-28 18:32:41.601  6230  6230 I ZenEcran: SERVICE_UNBIND
+11-28 18:32:42.922  6672  6672 I ZenEcran: SERVICE_CONNECTED
+11-28 18:32:42.925  6672  6672 I ZenEcran: FG fenetre=com.google.android.apps.nexuslauncher journal=null evenement=null
+11-28 18:32:46.625  6672  6672 I ZenEcran: BLOCK_APP pkg=com.instagram.android reason=schedule
+11-28 18:32:48.292  6672  6672 I ZenEcran: FG fenetre=com.google.android.apps.nexuslauncher journal=com.google.android.apps.nexuslauncher evenement=com.google.android.apps.nexuslauncher
+--------- beginning of main
+11-28 18:32:49.493  6672  6672 I ZenEcran: SERVICE_UNBIND
+11-28 18:32:50.812  6823  6823 I ZenEcran: SERVICE_CONNECTED
+11-28 18:32:50.816  6823  6823 I ZenEcran: FG fenetre=com.google.android.apps.nexuslauncher journal=null evenement=null
+11-28 18:32:54.828  6823  6850 I ZenEcran: USAGE pkg=com.instagram.android journal=63788 interne=1002
+11-28 18:32:55.828  6823  6823 I ZenEcran: FG fenetre=com.instagram.android journal=com.instagram.android evenement=com.instagram.android
+11-28 18:32:58.839  6823  6850 I ZenEcran: USAGE pkg=com.instagram.android journal=67799 interne=5012
+--------- beginning of main
+11-28 18:32:59.187  6823  6823 I ZenEcran: SERVICE_UNBIND
+11-28 18:33:00.556  6944  6944 I ZenEcran: SERVICE_CONNECTED
+11-28 18:33:00.558  6944  6944 I ZenEcran: FG fenetre=com.google.android.apps.nexuslauncher journal=null evenement=null
+11-28 18:33:04.265  6944  6944 I ZenEcran: BLOCK_APP pkg=com.facebook.katana reason=focus
+11-28 18:33:05.963  6944  6944 I ZenEcran: FG fenetre=com.google.android.apps.nexuslauncher journal=com.google.android.apps.nexuslauncher evenement=com.google.android.apps.nexuslauncher
+--------- beginning of main
+11-28 18:33:06.103  6944  6944 I ZenEcran: SERVICE_UNBIND
+11-28 18:33:07.409  7102  7102 I ZenEcran: SERVICE_CONNECTED
+11-28 18:33:07.413  7102  7102 I ZenEcran: FG fenetre=com.google.android.apps.nexuslauncher journal=null evenement=null
+11-28 18:33:11.134  7102  7102 I ZenEcran: DUMP appli=com.instagram.android
+11-28 18:33:11.134  7102  7102 I ZenEcran: DUMP activité=com.instagram.android.MainActivity
+11-28 18:33:11.134  7102  7102 I ZenEcran: DUMP fenêtres=Faux Instagram
+11-28 18:33:11.134  7102  7102 I ZenEcran: DUMP FrameLayout [100x100%] 
+11-28 18:33:11.134  7102  7102 I ZenEcran: DUMP   LinearLayout [100x100%] 
+11-28 18:33:11.134  7102  7102 I ZenEcran: DUMP     FrameLayout id=content [100x96%] 
+11-28 18:33:11.134  7102  7102 I ZenEcran: DUMP       FrameLayout desc="Faux Instagram : accueil" [100x96%] 
+11-28 18:33:11.134  7102  7102 I ZenEcran: DUMP         TextView text="Faux Instagram : accueil" [100x96%] 
+11-28 18:33:11.134  7102  7102 I ZenEcran: DUMP   View id=statusBarBackground [caché]
+11-28 18:33:11.134  7102  7102 I ZenEcran: DUMP 
+11-28 18:33:12.432  7102  7102 I ZenEcran: FG fenetre=com.instagram.android journal=com.instagram.android evenement=com.instagram.android
+11-28 18:33:13.251  7102  7102 I ZenEcran: BLOCK_FEATURE id=ig_reels action=redirect
+--------- beginning of main
+11-28 18:33:16.005  7102  7102 I ZenEcran: SERVICE_UNBIND
+11-28 18:33:17.377  7254  7254 I ZenEcran: SERVICE_CONNECTED
+11-28 18:33:17.380  7254  7254 I ZenEcran: FG fenetre=com.google.android.apps.nexuslauncher journal=null evenement=null
+11-28 18:33:21.106  7254  7254 I ZenEcran: DUMP appli=com.instagram.android
+11-28 18:33:21.106  7254  7254 I ZenEcran: DUMP activité=com.instagram.android.MainActivity
+11-28 18:33:21.106  7254  7254 I ZenEcran: DUMP fenêtres=Faux Instagram
+11-28 18:33:21.106  7254  7254 I ZenEcran: DUMP FrameLayout [100x100%] 
+11-28 18:33:21.106  7254  7254 I ZenEcran: DUMP   LinearLayout [100x100%] 
+11-28 18:33:21.106  7254  7254 I ZenEcran: DUMP     FrameLayout id=content [100x96%] 
+11-28 18:33:21.106  7254  7254 I ZenEcran: DUMP       FrameLayout desc="Faux Instagram : accueil" [100x96%] 
+11-28 18:33:21.106  7254  7254 I ZenEcran: DUMP         TextView text="Faux Instagram : accueil" [100x96%] 
+11-28 18:33:21.107  7254  7254 I ZenEcran: DUMP   View id=statusBarBackground [caché]
+11-28 18:33:21.107  7254  7254 I ZenEcran: DUMP 
+11-28 18:33:22.398  7254  7254 I ZenEcran: FG fenetre=com.instagram.android journal=com.instagram.android evenement=com.instagram.android
+11-28 18:33:23.243  7254  7254 I ZenEcran: BLOCK_FEATURE id=ig_stories action=back
+--------- beginning of main
+11-28 18:33:25.937  7254  7254 I ZenEcran: SERVICE_UNBIND
+11-28 18:33:27.296  7406  7406 I ZenEcran: SERVICE_CONNECTED
+11-28 18:33:27.301  7406  7406 I ZenEcran: FG fenetre=com.google.android.apps.nexuslauncher journal=null evenement=null
+11-28 18:33:31.016  7406  7406 I ZenEcran: DUMP appli=com.facebook.katana
+11-28 18:33:31.016  7406  7406 I ZenEcran: DUMP activité=com.facebook.katana.MainActivity
+11-28 18:33:31.016  7406  7406 I ZenEcran: DUMP fenêtres=Faux Facebook
+11-28 18:33:31.016  7406  7406 I ZenEcran: DUMP FrameLayout [100x100%] 
+11-28 18:33:31.016  7406  7406 I ZenEcran: DUMP   LinearLayout [100x100%] 
+11-28 18:33:31.016  7406  7406 I ZenEcran: DUMP     FrameLayout id=content [100x96%] 
+11-28 18:33:31.016  7406  7406 I ZenEcran: DUMP       LinearLayout [100x96%] 
+11-28 18:33:31.016  7406  7406 I ZenEcran: DUMP           TextView desc="Accueil, onglet 1 sur 4" text="Accueil" [SÉLECTIONNÉ] 
+11-28 18:33:31.016  7406  7406 I ZenEcran: DUMP           TextView desc="Reels, onglet 2 sur 4" text="Reels" 
+11-28 18:33:31.017  7406  7406 I ZenEcran: DUMP           TextView desc="Vidéo, onglet 3 sur 4" text="Vidéo" 
+11-28 18:33:31.017  7406  7406 I ZenEcran: DUMP           TextView desc="Profil, onglet 4 sur 4" text="Profil" [caché]
+11-28 18:33:31.017  7406  7406 I ZenEcran: DUMP         TextView text="Faux Facebook : fil d'actualité" 
+11-28 18:33:31.017  7406  7406 I ZenEcran: DUMP   View id=statusBarBackground [caché]
+11-28 18:33:31.017  7406  7406 I ZenEcran: DUMP 
+11-28 18:33:32.315  7406  7406 I ZenEcran: FG fenetre=com.facebook.katana journal=com.facebook.katana evenement=com.facebook.katana
+11-28 18:33:33.129  7406  7406 I ZenEcran: BLOCK_FEATURE id=fb_stories action=back
+--------- beginning of main
+11-28 18:33:35.823  7406  7406 I ZenEcran: SERVICE_UNBIND
+11-28 18:33:37.184  7558  7558 I ZenEcran: SERVICE_CONNECTED
+11-28 18:33:37.187  7558  7558 I ZenEcran: FG fenetre=com.google.android.apps.nexuslauncher journal=null evenement=null
+11-28 18:33:40.905  7558  7558 I ZenEcran: DUMP appli=com.facebook.katana
+11-28 18:33:40.905  7558  7558 I ZenEcran: DUMP activité=com.facebook.katana.MainActivity
+11-28 18:33:40.905  7558  7558 I ZenEcran: DUMP fenêtres=Faux Facebook
+11-28 18:33:40.905  7558  7558 I ZenEcran: DUMP FrameLayout [100x100%] 
+11-28 18:33:40.905  7558  7558 I ZenEcran: DUMP   LinearLayout [100x100%] 
+11-28 18:33:40.905  7558  7558 I ZenEcran: DUMP     FrameLayout id=content [100x96%] 
+11-28 18:33:40.905  7558  7558 I ZenEcran: DUMP       LinearLayout [100x96%] 
+11-28 18:33:40.905  7558  7558 I ZenEcran: DUMP           TextView desc="Accueil, onglet 1 sur 4" text="Accueil" [SÉLECTIONNÉ] 
+11-28 18:33:40.905  7558  7558 I ZenEcran: DUMP           TextView desc="Reels, onglet 2 sur 4" text="Reels" 
+11-28 18:33:40.905  7558  7558 I ZenEcran: DUMP           TextView desc="Vidéo, onglet 3 sur 4" text="Vidéo" 
+11-28 18:33:40.906  7558  7558 I ZenEcran: DUMP           TextView desc="Profil, onglet 4 sur 4" text="Profil" [caché]
+11-28 18:33:40.906  7558  7558 I ZenEcran: DUMP         TextView text="Faux Facebook : fil d'actualité" 
+11-28 18:33:40.906  7558  7558 I ZenEcran: DUMP   View id=statusBarBackground [caché]
+11-28 18:33:40.906  7558  7558 I ZenEcran: DUMP 
+11-28 18:33:42.199  7558  7558 I ZenEcran: FG fenetre=com.facebook.katana journal=com.facebook.katana evenement=com.facebook.katana
+11-28 18:33:43.007  7558  7558 I ZenEcran: BLOCK_FEATURE id=fb_reels action=redirect
+--------- beginning of main
+11-28 18:33:45.696  7558  7558 I ZenEcran: SERVICE_UNBIND
+11-28 18:33:47.042  7708  7708 I ZenEcran: SERVICE_CONNECTED
+11-28 18:33:47.045  7708  7708 I ZenEcran: FG fenetre=com.google.android.apps.nexuslauncher journal=null evenement=null
+11-28 18:33:50.785  7708  7708 I ZenEcran: DUMP appli=com.facebook.katana
+11-28 18:33:50.785  7708  7708 I ZenEcran: DUMP activité=com.facebook.katana.MainActivity
+11-28 18:33:50.785  7708  7708 I ZenEcran: DUMP fenêtres=Faux Facebook
+11-28 18:33:50.785  7708  7708 I ZenEcran: DUMP FrameLayout [100x100%] 
+11-28 18:33:50.785  7708  7708 I ZenEcran: DUMP   LinearLayout [100x100%] 
+11-28 18:33:50.785  7708  7708 I ZenEcran: DUMP     FrameLayout id=content [100x96%] 
+11-28 18:33:50.786  7708  7708 I ZenEcran: DUMP       LinearLayout [100x96%] 
+11-28 18:33:50.786  7708  7708 I ZenEcran: DUMP           TextView desc="Accueil, onglet 1 sur 4" text="Accueil" [SÉLECTIONNÉ] 
+11-28 18:33:50.786  7708  7708 I ZenEcran: DUMP           TextView desc="Reels, onglet 2 sur 4" text="Reels" 
+11-28 18:33:50.786  7708  7708 I ZenEcran: DUMP           TextView desc="Vidéo, onglet 3 sur 4" text="Vidéo" 
+11-28 18:33:50.786  7708  7708 I ZenEcran: DUMP           TextView desc="Profil, onglet 4 sur 4" text="Profil" [caché]
+11-28 18:33:50.786  7708  7708 I ZenEcran: DUMP         TextView text="Faux Facebook : fil d'actualité" 
+11-28 18:33:50.786  7708  7708 I ZenEcran: DUMP   View id=statusBarBackground [caché]
+11-28 18:33:50.786  7708  7708 I ZenEcran: DUMP 
+11-28 18:33:52.064  7708  7708 I ZenEcran: FG fenetre=com.facebook.katana journal=com.facebook.katana evenement=com.facebook.katana
+11-28 18:33:52.864  7708  7708 I ZenEcran: BLOCK_FEATURE id=fb_reels action=back
+--------- beginning of main
+11-28 18:34:09.770  7857  7857 I ZenEcran: SERVICE_UNBIND
+11-28 18:34:10.794  7857  7857 I ZenEcran: SERVICE_CONNECTED
+11-28 18:34:10.797  7857  7857 I ZenEcran: FG fenetre=com.snapchat.android journal=com.snapchat.android evenement=null
+11-28 18:34:10.827  7857  7857 I ZenEcran: DUMP appli=com.snapchat.android
+11-28 18:34:10.827  7857  7857 I ZenEcran: DUMP activité=com.snapchat.android.MainActivity
+11-28 18:34:10.827  7857  7857 I ZenEcran: DUMP fenêtres=Faux Snapchat
+11-28 18:34:10.828  7857  7857 I ZenEcran: DUMP FrameLayout [100x100%] 
+11-28 18:34:10.828  7857  7857 I ZenEcran: DUMP   LinearLayout [100x100%] 
+11-28 18:34:10.828  7857  7857 I ZenEcran: DUMP     FrameLayout id=content [100x96%] 
+11-28 18:34:10.828  7857  7857 I ZenEcran: DUMP       LinearLayout [100x96%] 
+11-28 18:34:10.828  7857  7857 I ZenEcran: DUMP         TextView text="Chat" 
+11-28 18:34:10.828  7857  7857 I ZenEcran: DUMP         TextView text="Mayaaa — Remis 2 h Olivier — Nouveau Snap" [100x62%] 
+11-28 18:34:10.828  7857  7857 I ZenEcran: DUMP           FrameLayout id=ngs_map_icon_container desc="Carte" [appui-long] 
+11-28 18:34:10.828  7857  7857 I ZenEcran: DUMP             TextView text="Cart" 
+11-28 18:34:10.828  7857  7857 I ZenEcran: DUMP           FrameLayout id=ngs_chat_icon_container desc="Chat" [SÉLECTIONNÉ] [appui-long] 
+11-28 18:34:10.828  7857  7857 I ZenEcran: DUMP             TextView text="Chat" [SÉLECTIONNÉ] 
+11-28 18:34:10.828  7857  7857 I ZenEcran: DUMP           FrameLayout id=ngs_camera_icon_container desc="Appareil" [appui-long] 
+11-28 18:34:10.829  7857  7857 I ZenEcran: DUMP             TextView text="Appa" 
+11-28 18:34:10.829  7857  7857 I ZenEcran: DUMP           FrameLayout id=ngs_community_icon_container desc="Stories" [appui-long] 
+11-28 18:34:10.829  7857  7857 I ZenEcran: DUMP             TextView text="Stor" 
+11-28 18:34:10.829  7857  7857 I ZenEcran: DUMP           FrameLayout id=ngs_spotlight_icon_container desc="Spotlight" [appui-long] 
+11-28 18:34:10.829  7857  7857 I ZenEcran: DUMP             TextView text="Spot" 
+11-28 18:34:10.829  7857  7857 I ZenEcran: DUMP   View id=statusBarBackground [caché]
+11-28 18:34:10.829  7857  7857 I ZenEcran: DUMP 
+11-28 18:34:11.852  7857  7857 I ZenEcran: BLOCK_FEATURE id=sc_spotlight action=redirect
+11-28 18:34:13.867  7857  7857 I ZenEcran: DUMP appli=com.snapchat.android
+11-28 18:34:13.867  7857  7857 I ZenEcran: DUMP activité=com.snapchat.android.MainActivity
+11-28 18:34:13.867  7857  7857 I ZenEcran: DUMP fenêtres=Faux Snapchat
+11-28 18:34:13.867  7857  7857 I ZenEcran: DUMP FrameLayout [100x100%] 
+11-28 18:34:13.867  7857  7857 I ZenEcran: DUMP   LinearLayout [100x100%] 
+11-28 18:34:13.867  7857  7857 I ZenEcran: DUMP     FrameLayout id=content [100x96%] 
+11-28 18:34:13.867  7857  7857 I ZenEcran: DUMP       LinearLayout [100x96%] 
+11-28 18:34:13.867  7857  7857 I ZenEcran: DUMP         TextView text="Chat" 
+11-28 18:34:13.867  7857  7857 I ZenEcran: DUMP         TextView text="Mayaaa — Remis 2 h Olivier — Nouveau Snap" [100x62%] 
+11-28 18:34:13.867  7857  7857 I ZenEcran: DUMP           FrameLayout id=ngs_map_icon_container desc="Carte" [appui-long] 
+11-28 18:34:13.867  7857  7857 I ZenEcran: DUMP             TextView text="Cart" 
+11-28 18:34:13.867  7857  7857 I ZenEcran: DUMP           FrameLayout id=ngs_chat_icon_container desc="Chat" [appui-long] 
+11-28 18:34:13.867  7857  7857 I ZenEcran: DUMP             TextView text="Chat" 
+11-28 18:34:13.867  7857  7857 I ZenEcran: DUMP           FrameLayout id=ngs_camera_icon_container desc="Appareil" [appui-long] 
+11-28 18:34:13.867  7857  7857 I ZenEcran: DUMP             TextView text="Appa" 
+11-28 18:34:13.867  7857  7857 I ZenEcran: DUMP           FrameLayout id=ngs_community_icon_container desc="Stories" [appui-long] 
+11-28 18:34:13.868  7857  7857 I ZenEcran: DUMP             TextView text="Stor" 
+11-28 18:34:13.868  7857  7857 I ZenEcran: DUMP           FrameLayout id=ngs_spotlight_icon_container desc="Spotlight" [appui-long] 
+11-28 18:34:13.868  7857  7857 I ZenEcran: DUMP             TextView text="Spot" [SÉLECTIONNÉ] 
+11-28 18:34:13.868  7857  7857 I ZenEcran: DUMP   View id=statusBarBackground [caché]
+11-28 18:34:13.868  7857  7857 I ZenEcran: DUMP 
+--------- beginning of main
+11-28 18:34:14.763  7857  7857 I ZenEcran: SERVICE_UNBIND
+11-28 18:34:16.147  8079  8079 I ZenEcran: SERVICE_CONNECTED
+11-28 18:34:16.151  8079  8079 I ZenEcran: FG fenetre=com.google.android.apps.nexuslauncher journal=null evenement=null
+11-28 18:34:19.779  8079  8079 I ZenEcran: BLOCK_FEATURE id=sc_stories action=redirect
+11-28 18:34:21.162  8079  8079 I ZenEcran: FG fenetre=com.snapchat.android journal=com.snapchat.android evenement=com.snapchat.android
+--------- beginning of main
+11-28 18:34:22.637  8079  8079 I ZenEcran: SERVICE_UNBIND
+11-28 18:34:23.990  8212  8212 I ZenEcran: SERVICE_CONNECTED
+11-28 18:34:23.994  8212  8212 I ZenEcran: FG fenetre=com.google.android.apps.nexuslauncher journal=null evenement=null
+11-28 18:34:27.585  8212  8212 I ZenEcran: BLOCK_FEATURE id=sc_stories action=home
+--------- beginning of main
+11-28 18:34:28.418  8212  8212 I ZenEcran: SERVICE_UNBIND
+11-28 18:34:29.705  8337  8337 I ZenEcran: SERVICE_CONNECTED
+11-28 18:34:29.722  8337  8337 I ZenEcran: BUBBLE x=280 y=241
+11-28 18:34:29.722  8337  8337 I ZenEcran: FG fenetre=com.google.android.apps.nexuslauncher journal=null evenement=null
+11-28 18:34:34.747  8337  8337 I ZenEcran: FG fenetre=com.snapchat.android journal=com.snapchat.android evenement=com.snapchat.android
+11-28 18:34:36.530  8337  8364 I ZenEcran: CAPTURE_SAVED id=c1795890876522 pkg=com.snapchat.android elements=18 image=true
+11-28 18:34:39.882  8337  8337 I ZenEcran: FG fenetre=com.zenecran journal=com.zenecran evenement=com.snapchat.android
+--------- beginning of main
+11-28 18:34:40.424  8337  8337 I ZenEcran: SERVICE_UNBIND
+11-28 18:34:41.817  8624  8624 I ZenEcran: SERVICE_CONNECTED
+11-28 18:34:41.821  8624  8624 I ZenEcran: FG fenetre=com.google.android.apps.nexuslauncher journal=null evenement=null
+11-28 18:34:46.837  8624  8624 I ZenEcran: FG fenetre=com.facebook.katana journal=com.facebook.katana evenement=com.facebook.katana
+11-28 18:34:51.869  8624  8624 I ZenEcran: FG fenetre=com.instagram.android journal=com.facebook.katana evenement=com.instagram.android
+11-28 18:34:56.896  8624  8624 I ZenEcran: FG fenetre=com.instagram.android journal=com.instagram.android evenement=com.instagram.android
+--------- beginning of main
+11-28 18:34:57.538  8624  8624 I ZenEcran: SERVICE_UNBIND
+11-28 18:34:58.987  8795  8795 I ZenEcran: SERVICE_CONNECTED
+11-28 18:34:58.991  8795  8795 I ZenEcran: FG fenetre=com.google.android.apps.nexuslauncher journal=null evenement=null
+11-28 18:35:04.028  8795  8795 I ZenEcran: FG fenetre=com.instagram.android journal=com.instagram.android evenement=com.instagram.android
+11-28 18:35:09.052  8795  8795 I ZenEcran: FG fenetre=com.instagram.android journal=com.instagram.android evenement=com.instagram.android
+11-28 18:35:14.075  8795  8795 I ZenEcran: FG fenetre=com.instagram.android journal=com.instagram.android evenement=com.instagram.android
+11-28 18:35:19.100  8795  8795 I ZenEcran: FG fenetre=com.instagram.android journal=com.instagram.android evenement=com.instagram.android
+11-28 18:35:24.126  8795  8795 I ZenEcran: FG fenetre=com.instagram.android journal=com.instagram.android evenement=com.instagram.android
+11-28 18:35:29.150  8795  8795 I ZenEcran: FG fenetre=com.instagram.android journal=com.instagram.android evenement=com.instagram.android
+11-28 18:35:34.173  8795  8795 I ZenEcran: FG fenetre=com.instagram.android journal=com.instagram.android evenement=com.instagram.android
+11-28 18:35:39.196  8795  8795 I ZenEcran: FG fenetre=com.instagram.android journal=com.instagram.android evenement=com.instagram.android
+11-28 18:35:44.220  8795  8795 I ZenEcran: FG fenetre=com.instagram.android journal=com.instagram.android evenement=com.instagram.android
+11-28 18:35:49.244  8795  8795 I ZenEcran: FG fenetre=com.instagram.android journal=com.instagram.android evenement=com.instagram.android
+11-28 18:35:54.266  8795  8795 I ZenEcran: FG fenetre=com.instagram.android journal=com.instagram.android evenement=com.instagram.android
+11-28 18:35:59.292  8795  8795 I ZenEcran: FG fenetre=com.instagram.android journal=com.instagram.android evenement=com.instagram.android
+11-28 18:36:04.313  8795  8795 I ZenEcran: FG fenetre=com.instagram.android journal=com.instagram.android evenement=com.instagram.android
+11-28 18:36:04.331  8795  8795 I ZenEcran: BLOCK_FEATURE id=ig_reels action=redirect
+--------- beginning of main
+11-28 18:36:04.445  8795  8795 I ZenEcran: SERVICE_UNBIND
+11-28 18:36:05.814  9125  9125 I ZenEcran: SERVICE_CONNECTED
+11-28 18:36:05.823  9125  9125 I ZenEcran: FG fenetre=com.google.android.apps.nexuslauncher journal=null evenement=null
+11-28 18:36:10.889  9125  9125 I ZenEcran: FG fenetre=com.zenecran journal=com.zenecran evenement=null
+11-28 18:36:13.686  9125  9125 I ZenEcran: SERVICE_UNBIND
+11-28 18:36:14.743  9125  9125 I ZenEcran: SERVICE_CONNECTED
+11-28 18:36:14.745  9125  9125 I ZenEcran: FG fenetre=com.zenecran journal=com.zenecran evenement=null
+11-28 18:36:17.847  9125  9125 I ZenEcran: SERVICE_UNBIND
+11-28 18:36:18.901  9125  9125 I ZenEcran: SERVICE_CONNECTED
+11-28 18:36:18.903  9125  9125 I ZenEcran: FG fenetre=com.zenecran journal=com.zenecran evenement=null
+11-28 18:36:22.005  9125  9125 I ZenEcran: SERVICE_UNBIND
+11-28 18:36:23.045  9125  9125 I ZenEcran: SERVICE_CONNECTED
+11-28 18:36:23.047  9125  9125 I ZenEcran: FG fenetre=com.zenecran journal=null evenement=null
+11-28 18:36:26.145  9125  9125 I ZenEcran: SERVICE_UNBIND
+11-28 18:36:27.216  9125  9125 I ZenEcran: SERVICE_CONNECTED
+11-28 18:36:27.217  9125  9125 I ZenEcran: FG fenetre=com.zenecran journal=null evenement=null
+11-28 18:36:30.349  9125  9125 I ZenEcran: SERVICE_UNBIND
+11-28 18:36:31.388  9125  9125 I ZenEcran: SERVICE_CONNECTED
+11-28 18:36:31.389  9125  9125 I ZenEcran: FG fenetre=com.zenecran journal=null evenement=null
+11-28 18:36:33.390  9125  9125 I ZenEcran: SERVICE_UNBIND
+11-28 18:36:34.435  9125  9125 I ZenEcran: SERVICE_CONNECTED
+11-28 18:36:34.436  9125  9125 I ZenEcran: FG fenetre=com.zenecran journal=null evenement=null
