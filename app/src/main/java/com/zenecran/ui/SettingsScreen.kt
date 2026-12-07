@@ -188,8 +188,7 @@ private fun GoalPage(vm: MainViewModel, onBack: () -> Unit) {
     val cfg by Store.config.collectAsState()
     SubPage("Objectif quotidien", "Le temps d'écran total que tu vises chaque jour.", onBack) {
         card {
-            ValueSlider(cfg.goalMin, 30, 600, 15, { fmtMin(it) }, label = "Objectif") { vm.setGoal(it) }
-            ChoiceChips(listOf("1 h" to 60, "1 h 30" to 90, "2 h" to 120, "3 h" to 180, "4 h" to 240), cfg.goalMin) { vm.setGoal(it) }
+            DurationPicker(cfg.goalMin, { vm.setGoal(it) }, min = 30, max = 720, step = 15, presets = listOf(60, 90, 120, 180, 240))
         }
     }
 }

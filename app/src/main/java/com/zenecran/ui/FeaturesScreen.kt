@@ -270,11 +270,10 @@ private fun RuleBlock(
             }
             if (options) {
                 FieldLabel("Temps permis par jour")
-                ChoiceChips(
-                    listOf("Bloqué" to 0, "5 min" to 5, "10 min" to 10, "15 min" to 15, "30 min" to 30, "1 h" to 60),
-                    rc.budgetMin, isEnabled = { !locked || it <= rc.budgetMin },
-                ) { vm.setRule(f.id, true, it) }
-                ValueSlider(rc.budgetMin, 0, 120, 1, { budgetText(it) }, label = "Réglage fin") { vm.setRule(f.id, true, it) }
+                DurationPicker(
+                    rc.budgetMin, { vm.setRule(f.id, true, it) }, max = 240,
+                    zeroLabel = "Bloqué complètement", presets = listOf(5, 10, 15, 30, 60),
+                )
 
                 FieldLabel("Quand bloquer")
                 ChoiceChips(listOf("Tout le temps" to false, "Seulement certaines heures" to true), rc.windowOn) { on ->

@@ -243,8 +243,7 @@ fun HomeScreen(vm: MainViewModel, goTab: (Int) -> Unit) {
                 Text("Objectif quotidien", color = Z.textHi, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 Text("Le temps d'écran total que tu vises par jour.", color = Z.textLo, fontSize = 13.sp)
                 Spacer(Modifier.height(16.dp))
-                ValueSlider(cfg.goalMin, 30, 600, 15, { fmtMin(it) }) { vm.setGoal(it) }
-                ChoiceChips(listOf("1 h" to 60, "2 h" to 120, "3 h" to 180, "4 h" to 240), cfg.goalMin) { vm.setGoal(it) }
+                DurationPicker(cfg.goalMin, { vm.setGoal(it) }, min = 30, max = 720, step = 15, presets = listOf(60, 120, 180, 240))
             }
         }
     }

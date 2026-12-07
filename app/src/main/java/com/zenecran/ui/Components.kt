@@ -1,6 +1,12 @@
 package com.zenecran.ui
 
 import android.content.Context
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -680,3 +686,137 @@ fun StatusCard(ui: UiState, alwaysShow: Boolean) {
         }
     }
 }
+
+// =====================================================================================  choix d'une durée
+
+/** Bouton rond ; maintenir le doigt répète l'action de plus en plus vite. */
+@Composable
+fun RepeatButton(icon: ImageVector, desc: String, enabled: Boolean = true, onStep: () -> Unit) {
+    val step by androidx.compose.runtime.rememberUpdatedState(onStep)
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    Box(
+        Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .background(if (enabled) Z.cardHi else Z.cardHi.copy(alpha = 0.4f))
+            .then(
+                if (enabled) Modifier.pointerInput(Unit) {
+                    detectTapGestures(onPress = {
+                        step()
+                        val job = scope.launch {
+                            delay(420)
+                            var d = 120L
+                            while (true) {
+                                step()
+                                delay(d)
+                                d = maxOf(45L, d - 10L)
+                            }
+                        }
+                        tryAwaitRelease()
+                        job.cancel()
+                    })
+                } else Modifier
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, desc, tint = if (enabled) Z.textHi else Z.textLo, modifier = Modifier.size(28.dp))
+    }
+}
+
+@Composable
+private fun DurationWheel(value: Int, unit: String, pad: Boolean, enabled: Boolean, onUp: () -> Unit, onDown: () -> Unit, onTap: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        RepeatButton(Icons.Rounded.KeyboardArrowUp, "Plus de $unit", enabled, onUp)
+        Spacer(Modifier.height(8.dp))
+        Box(
+            Modifier
+                .size(width = 96.dp, height = 76.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .background(Z.cardHi)
+                .border(1.dp, Z.teal.copy(alpha = 0.35f), RoundedCornerShape(20.dp))
+                .clickable(enabled = enabled, onClick = onTap),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(if (pad) "%02d".format(value) else "$value", color = Z.teal, fontSize = 40.sp, fontWeight = FontWeight.Bold)
+        }
+        Text(unit, color = Z.textLo, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+        Spacer(Modifier.height(4.dp))
+        RepeatButton(Icons.Rounded.KeyboardArrowDown, "Moins de $unit", enabled, onDown)
+    }
+}
+
+/**
+ * Choix d'une durée : molettes heures / minutes (▲▼, maintenir pour accélérer),
+ * saisie au clavier en touchant un chiffre, et choix rapides.
+ * Chaque changement est enregistré tout de suite.
+ */
+@Composable
+fun DurationPicker(
+    minutes: Int,
+    onChange: (Int) -> Unit,
+    min: Int = 0,
+    max: Int = 720,
+    step: Int = 5,
+    zeroLabel: String = "Aucune limite",
+    presets: List<Int> = listOf(15, 30, 45, 60, 90, 120),
+    enabled: Boolean = true,
+) {
+    val current by androidx.compose.runtime.rememberUpdatedState(minutes)
+    val change by androidx.compose.runtime.rememberUpdatedState(onChange)
+    fun set(v: Int) {
+        val c = v.coerceIn(min, max)
+        if (c != current) change(c)
+    }
+    var typing by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+            DurationWheel(minutes / 60, "heures", false, enabled, { set(current + 60) }, { set(current - 60) }) { typing = true }
+            Text(":", color = Z.textLo, fontSize = 36.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 12.dp))
+            DurationWheel(minutes % 60, "minutes", true, enabled, { set(current + step) }, { set(current - step) }) { typing = true }
+        }
+        Spacer(Modifier.height(10.dp))
+        Text(
+            if (minutes == 0) zeroLabel else fmtDuration(minutes),
+            color = if (minutes == 0) Z.amber else Z.textHi, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+        )
+        TextButton(onClick = { typing = true }, enabled = enabled) { Text("Saisir au clavier", fontSize = 13.sp) }
+        ChoiceChips(
+            presets.map { fmtDuration(it) to it } + if (min == 0) listOf(zeroLabel to 0) else emptyList(),
+            minutes, enabled,
+        ) { set(it) }
+    }
+    if (typing) {
+        var h by remember { mutableStateOf((minutes / 60).toString()) }
+        var m by remember { mutableStateOf((minutes % 60).toString()) }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { typing = false },
+            containerColor = Z.card,
+            title = { Text("Durée") },
+            text = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.OutlinedTextField(
+                        value = h, onValueChange = { h = it.filter(Char::isDigit).take(2) },
+                        label = { Text("heures") }, singleLine = true, modifier = Modifier.weight(1f),
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
+                    )
+                    Text(" : ", color = Z.textLo, fontSize = 22.sp)
+                    androidx.compose.material3.OutlinedTextField(
+                        value = m, onValueChange = { m = it.filter(Char::isDigit).take(3) },
+                        label = { Text("minutes") }, singleLine = true, modifier = Modifier.weight(1f),
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    set((h.toIntOrNull() ?: 0) * 60 + (m.toIntOrNull() ?: 0))
+                    typing = false
+                }) { Text("OK") }
+            },
+            dismissButton = { TextButton(onClick = { typing = false }) { Text("Annuler") } },
+        )
+    }
+}
+
+/** « 1 h 30 », « 45 min », « 2 h ». */
+fun fmtDuration(m: Int): String = com.zenecran.data.fmtMin(m)

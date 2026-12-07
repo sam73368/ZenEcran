@@ -1,8 +1,7 @@
 name: Tests émulateur
 
+# Lancé seulement à la main (onglet Actions → Tests émulateur → Run workflow), pour aller plus vite.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:

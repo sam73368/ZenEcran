@@ -1,6 +1,7 @@
 package com.zenecran.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -230,84 +231,141 @@ fun AppPickerSheet(title: String, apps: List<com.zenecran.data.InstalledApp>, on
 fun AppLimitSheet(vm: MainViewModel, pkg: String, onDismiss: () -> Unit) {
     val ui by vm.ui.collectAsState()
     val cfg by Store.config.collectAsState()
+    val daily by Store.daily.collectAsState()
     val label = ui.installed.firstOrNull { it.pkg == pkg }?.label ?: Presets.appLabel(pkg) ?: pkg
     val has = pkg in cfg.limits
     val base = cfg.limits[pkg] ?: 0
     val prefs = cfg.prefs(pkg)
     val locked = cfg.isStrict()
     val used = ui.perApp[pkg] ?: 0L
+    val dow = LocalDate.now().dayOfWeek.value
+    val today = cfg.limitFor(pkg, dow)
+    val extras = daily.extras[pkg] ?: 0
+    val allowed = if (today > 0) today + extras * cfg.extMinutes else 0
+    var weekendTab by remember { mutableStateOf(false) }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(true), containerColor = Z.card) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(true), containerColor = Z.bg) {
         Column(
-            Modifier.fillMaxHeight(0.9f).verticalScroll(rememberScrollState()).padding(horizontal = 22.dp).padding(bottom = 32.dp)
+            Modifier.fillMaxHeight(0.92f).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                AppIcon(pkg, size = 52.dp)
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(label, color = Z.textHi, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                    Text("${fmtMs(used)} aujourd'hui", color = Z.textLo, fontSize = 13.sp)
+            // ---------- en-tête : appli + utilisation du jour
+            ZenCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    AppIcon(pkg, size = 52.dp)
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(label, color = Z.textHi, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            when {
+                                !has -> "${fmtMs(used)} aujourd'hui · pas de limite"
+                                allowed == 0 -> "${fmtMs(used)} aujourd'hui · surveillée sans limite"
+                                used >= allowed * 60_000L -> "Limite atteinte · ${fmtMs(used)} sur ${fmtMin(allowed)}"
+                                else -> "${fmtMs(used)} sur ${fmtMin(allowed)} · reste ${fmtMs(allowed * 60_000L - used)}"
+                            },
+                            color = if (allowed > 0 && used >= allowed * 60_000L) Z.red else Z.textLo, fontSize = 13.sp,
+                        )
+                    }
+                }
+                if (allowed > 0) {
+                    Spacer(Modifier.height(12.dp))
+                    val p = (used / (allowed * 60_000f)).coerceIn(0f, 1f)
+                    LinearProgressIndicator(
+                        progress = { p }, modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
+                        color = if (p < 0.7f) Z.teal else if (p < 1f) Z.amber else Z.red, trackColor = Z.cardHi,
+                    )
+                    if (extras > 0) {
+                        Text("dont +${extras * cfg.extMinutes} min accordées aujourd'hui", color = Z.textLo, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
+                    }
+                }
+                if (locked) {
+                    Spacer(Modifier.height(10.dp))
+                    Pill("🔒 Engagement : tu peux seulement être plus strict", Z.amber.copy(alpha = 0.15f), Z.amber)
                 }
             }
-            if (locked) {
-                Spacer(Modifier.height(10.dp))
-                Pill("🔒 Engagement : tu peux seulement être plus strict", Z.amber.copy(alpha = 0.15f), Z.amber)
-            }
+
             if (!has) {
-                Spacer(Modifier.height(16.dp))
                 Button(
-                    onClick = { vm.addApp(pkg) }, modifier = Modifier.fillMaxWidth(),
+                    onClick = { vm.addApp(pkg) }, modifier = Modifier.fillMaxWidth().height(52.dp),
+                    shape = RoundedCornerShape(18.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Z.teal, contentColor = Z.onTeal),
-                ) { Text("Limiter cette appli (30 min)") }
+                ) { Text("Limiter cette appli", fontWeight = FontWeight.SemiBold) }
                 return@Column
             }
 
-            FieldLabel("Limite par jour")
-            ValueSlider(
-                base, 0, 480, 5, { limitLabel(it) },
-                isLooseningAllowed(locked, base),
-            ) { vm.setLimit(pkg, it) }
-            ChoiceChips(
-                listOf("15 min" to 15, "30 min" to 30, "45 min" to 45, "1 h" to 60, "1 h 30" to 90, "2 h" to 120, "Aucune" to 0),
-                base, isEnabled = { !locked || (it in 1..base) },
-            ) { vm.setLimit(pkg, it) }
-
-            Spacer(Modifier.height(12.dp))
-            SwitchRow(
-                "Limite différente le week-end", "Samedi et dimanche",
-                prefs.weekendMin != null, icon = Icons.Rounded.Weekend, iconColor = Z.violet,
-            ) { on -> vm.setAppPrefs(pkg, prefs.copy(weekendMin = if (on) base else null)) }
-            if (prefs.weekendMin != null) {
-                ValueSlider(prefs.weekendMin, 0, 480, 5, { limitLabel(it) }, label = "Week-end") {
-                    vm.setAppPrefs(pkg, prefs.copy(weekendMin = it))
+            // ---------- temps permis (semaine / week-end)
+            ZenCard {
+                Text("Temps permis par jour", color = Z.textHi, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(10.dp))
+                ChoiceChips(listOf("Même limite tous les jours" to false, "Week-end à part" to true), prefs.weekendMin != null) { we ->
+                    if (we) {
+                        if (prefs.weekendMin == null) vm.setAppPrefs(pkg, prefs.copy(weekendMin = base))
+                        weekendTab = true
+                    } else {
+                        vm.setAppPrefs(pkg, prefs.copy(weekendMin = null))
+                        weekendTab = false
+                    }
+                }
+                if (prefs.weekendMin != null) {
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        DayTab("Lun – ven", fmtLimit(base), !weekendTab, Modifier.weight(1f)) { weekendTab = false }
+                        DayTab("Sam – dim", fmtLimit(prefs.weekendMin), weekendTab, Modifier.weight(1f)) { weekendTab = true }
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+                if (weekendTab && prefs.weekendMin != null) {
+                    DurationPicker(prefs.weekendMin, { vm.setAppPrefs(pkg, prefs.copy(weekendMin = it)) })
+                } else {
+                    DurationPicker(base, { vm.setLimit(pkg, it) })
                 }
             }
-            SwitchRow(
-                "Bouton « + ${cfg.extMinutes} minutes »",
-                if (prefs.allowExtra) "Jusqu'à ${cfg.extMax} fois par jour (réglable dans Réglages)" else "Désactivé pour cette appli",
-                prefs.allowExtra, icon = Icons.Rounded.AddAlarm, iconColor = Z.amber,
-            ) { vm.setAppPrefs(pkg, prefs.copy(allowExtra = it)) }
 
-            FieldLabel("Prévenir avant la limite")
-            ChoiceChips(
-                listOf("Réglage général (${if (cfg.warnMin == 0) "non" else "${cfg.warnMin} min"})" to -1, "Non" to 0, "5 min" to 5, "10 min" to 10, "15 min" to 15),
-                prefs.warnMin ?: -1,
-            ) { vm.setAppPrefs(pkg, prefs.copy(warnMin = if (it < 0) null else it)) }
+            // ---------- options
+            ZenCard(padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
+                val extraOn = cfg.extMax > 0
+                SwitchRow(
+                    "Bouton « + ${cfg.extMinutes} min »",
+                    when {
+                        !extraOn -> "Désactivé pour toutes les applis (Réglages → + minutes)"
+                        prefs.allowExtra -> "Jusqu'à ${cfg.extMax} fois par jour quand la limite est atteinte"
+                        else -> "Jamais pour cette appli"
+                    },
+                    prefs.allowExtra && extraOn, enabled = extraOn, icon = Icons.Rounded.AddAlarm, iconColor = Z.amber,
+                ) { vm.setAppPrefs(pkg, prefs.copy(allowExtra = it)) }
+                Spacer(Modifier.height(4.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 4.dp)) {
+                    IconBubble(Icons.Rounded.NotificationsActive, Z.teal)
+                    Spacer(Modifier.width(14.dp))
+                    Column {
+                        Text("Prévenir avant la fin", color = Z.textHi, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                        Text("Un message quand il reste peu de temps", color = Z.textLo, fontSize = 12.sp)
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                Box(Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) {
+                    ChoiceChips(
+                        listOf("Par défaut (${if (cfg.warnMin == 0) "jamais" else "${cfg.warnMin} min"})" to -1, "Jamais" to 0, "2 min" to 2, "5 min" to 5, "10 min" to 10, "15 min" to 15),
+                        prefs.warnMin ?: -1,
+                    ) { vm.setAppPrefs(pkg, prefs.copy(warnMin = if (it < 0) null else it)) }
+                }
+            }
 
+            // ---------- horaires liés
             val inSchedules = cfg.schedules.filter { pkg in it.pkgs }
             if (inSchedules.isNotEmpty()) {
-                FieldLabel("Aussi dans les horaires")
-                inSchedules.forEach {
-                    SettingRow(
-                        "${it.emoji} ${it.name}",
-                        "${com.zenecran.data.fmtClock(it.startMin)} → ${com.zenecran.data.fmtClock(it.endMin)} · ${com.zenecran.data.daysSummary(it.days)}",
-                        icon = Icons.Rounded.NotificationsActive, iconColor = Z.tag(it.color),
-                        value = if (it.enabled) "active" else "coupée",
-                    )
+                SectionTitle("Aussi bloquée par ces horaires")
+                ZenCard(padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 6.dp)) {
+                    inSchedules.forEach {
+                        SettingRow(
+                            "${it.emoji} ${it.name}",
+                            "${com.zenecran.data.fmtClock(it.startMin)} → ${com.zenecran.data.fmtClock(it.endMin)} · ${com.zenecran.data.daysSummary(it.days)}",
+                            value = if (it.enabled) "active" else "coupée",
+                        )
+                    }
                 }
             }
 
-            Spacer(Modifier.height(18.dp))
             OutlinedButton(
                 onClick = {
                     vm.removeApp(pkg)
@@ -320,5 +378,20 @@ fun AppLimitSheet(vm: MainViewModel, pkg: String, onDismiss: () -> Unit) {
     }
 }
 
-/** En mode engagement, le curseur ne peut que baisser une limite existante. */
-private fun isLooseningAllowed(locked: Boolean, base: Int) = !locked || base > 5
+private fun fmtLimit(m: Int) = if (m == 0) "aucune" else fmtMin(m)
+
+@Composable
+private fun DayTab(title: String, value: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Column(
+        modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(if (selected) Z.teal.copy(alpha = 0.16f) else Z.cardHi)
+            .border(1.dp, if (selected) Z.teal else Z.line, RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(title, color = Z.textLo, fontSize = 12.sp)
+        Text(value, color = if (selected) Z.teal else Z.textHi, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+    }
+}
