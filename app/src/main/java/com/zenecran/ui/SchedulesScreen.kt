@@ -254,17 +254,37 @@ private fun ScheduleEditor(
     val shown = installed.filter { it.label.contains(query, ignoreCase = true) }
         .sortedWith(compareByDescending<InstalledApp> { it.pkg in initial.pkgs }.thenByDescending { it.pkg in social })
 
-    LazyColumn(
-        Modifier.fillMaxWidth().fillMaxHeight(0.94f),
-        contentPadding = PaddingValues(horizontal = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        item {
-            Column {
-                Text(if (exists) "Modifier la plage" else "Nouvelle plage", color = Z.textHi, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                if (locked) Text(lockReason, color = Z.amber, fontSize = 13.sp)
+    val save = {
+        when {
+            pkgs.isEmpty() -> vm.say("Coche au moins une appli.")
+            days.isEmpty() -> vm.say("Choisis au moins un jour.")
+            else -> {
+                vm.saveSchedule(
+                    initial.copy(
+                        name = name.trim().ifEmpty { "Plage" }, startMin = start, endMin = end, days = days,
+                        pkgs = pkgs, emoji = emoji, color = color, lockWhileActive = lock,
+                        enabled = if (exists) initial.enabled else true,
+                    )
+                )
+                onClose()
             }
         }
+    }
+
+    Column(Modifier.fillMaxWidth().fillMaxHeight(0.94f)) {
+    // En-tête fixe : titre + Enregistrer toujours visibles
+    Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(if (exists) "Modifier la plage" else "Nouvelle plage", color = Z.textHi, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            if (locked) Text(lockReason, color = Z.amber, fontSize = 13.sp)
+        }
+        TextButton(onClick = save, enabled = !locked) { Text("Enregistrer", fontWeight = FontWeight.SemiBold) }
+    }
+    LazyColumn(
+        Modifier.fillMaxWidth().weight(1f),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
         item {
             OutlinedTextField(
                 value = name, onValueChange = { name = it }, label = { Text("Nom") }, singleLine = true,
@@ -360,39 +380,25 @@ private fun ScheduleEditor(
                 )
             }
         }
-        item {
-            Column {
-                Spacer(Modifier.height(8.dp))
-                Button(
-                    enabled = !locked,
-                    onClick = {
-                        when {
-                            pkgs.isEmpty() -> vm.say("Coche au moins une appli.")
-                            days.isEmpty() -> vm.say("Choisis au moins un jour.")
-                            else -> {
-                                vm.saveSchedule(
-                                    initial.copy(
-                                        name = name.trim().ifEmpty { "Plage" }, startMin = start, endMin = end, days = days,
-                                        pkgs = pkgs, emoji = emoji, color = color, lockWhileActive = lock,
-                                        enabled = if (exists) initial.enabled else true,
-                                    )
-                                )
-                                onClose()
-                            }
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth().height(54.dp),
-                    shape = RoundedCornerShape(18.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Z.teal, contentColor = Z.onTeal),
-                ) { Text("Enregistrer", fontWeight = FontWeight.SemiBold) }
-                if (exists) {
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedButton(enabled = !locked, onClick = { vm.deleteSchedule(initial.id); onClose() }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Supprimer cette plage", color = if (locked) Z.textLo else Z.red)
-                    }
+        if (exists) {
+            item {
+                OutlinedButton(enabled = !locked, onClick = { vm.deleteSchedule(initial.id); onClose() }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Supprimer cette plage", color = if (locked) Z.textLo else Z.red)
                 }
-                Spacer(Modifier.height(28.dp))
             }
         }
+    }
+    // Barre du bas fixe : on peut enregistrer sans faire défiler la liste d'applis
+    Box(
+        Modifier.fillMaxWidth().background(Z.card).padding(horizontal = 20.dp, vertical = 12.dp)
+    ) {
+        Button(
+            enabled = !locked,
+            onClick = save,
+            modifier = Modifier.fillMaxWidth().height(54.dp),
+            shape = RoundedCornerShape(18.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Z.teal, contentColor = Z.onTeal),
+        ) { Text("Enregistrer · ${pkgs.size} appli${if (pkgs.size > 1) "s" else ""}", fontWeight = FontWeight.SemiBold) }
+    }
     }
 }

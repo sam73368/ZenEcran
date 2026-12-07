@@ -3,6 +3,7 @@ package com.zenecran.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -371,23 +372,39 @@ private fun CustomRuleEditor(vm: MainViewModel, installed: List<InstalledApp>, o
     val shown = installed.filter { it.label.contains(query, ignoreCase = true) }
     val chosen = installed.firstOrNull { it.pkg == pkg }
 
+    val add = {
+        val l = labels.split(',').map { it.trim().lowercase() }.filter { it.isNotEmpty() }
+        val i = ids.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+        val a = acts.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+        val p = pkg
+        when {
+            p == null -> vm.say("Choisis une appli.")
+            title.isBlank() -> vm.say("Donne un nom à la règle.")
+            l.isEmpty() && i.isEmpty() && a.isEmpty() -> vm.say("Indique au moins un mot, un identifiant ou un écran.")
+            else -> {
+                vm.addCustomRule(CustomRule(vm.newScheduleId(), p, title.trim(), l, i, a))
+                vm.say("Règle ajoutée : active-la dans la liste.")
+                onClose()
+            }
+        }
+    }
+
+    Column(Modifier.fillMaxWidth().fillMaxHeight(0.92f)) {
+    Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("Règle manuelle", color = Z.textHi, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        TextButton(onClick = add) { Text("Ajouter", fontWeight = FontWeight.SemiBold) }
+    }
     LazyColumn(
-        Modifier
-            .fillMaxWidth()
-            .fillMaxHeight(0.92f),
-        contentPadding = PaddingValues(horizontal = 20.dp),
+        Modifier.fillMaxWidth().weight(1f),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
-            Column {
-                Text("Règle personnalisée", color = Z.textHi, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    "Bloque un onglet ou un écran d'une appli. Pour trouver les bons mots ou identifiants, " +
-                        "active le Mode diagnostic dans les Réglages, ouvre l'appli sur l'écran voulu, puis copie la capture.",
-                    color = Z.textLo, fontSize = 13.sp,
-                )
-            }
+            Text(
+                "Pour la plupart des cas, la bulle 📸 est plus simple : elle trouve les repères toute seule. " +
+                    "Ici, tu entres les repères à la main (mots de l'onglet actif, identifiants, nom d'écran).",
+                color = Z.textLo, fontSize = 13.sp,
+            )
         }
         item {
             OutlinedTextField(
@@ -453,33 +470,14 @@ private fun CustomRuleEditor(vm: MainViewModel, installed: List<InstalledApp>, o
                 )
             }
         }
-        item {
-            Column {
-                Spacer(Modifier.height(8.dp))
-                Button(
-                    onClick = {
-                        val l = labels.split(',').map { it.trim().lowercase() }.filter { it.isNotEmpty() }
-                        val i = ids.split(',').map { it.trim() }.filter { it.isNotEmpty() }
-                        val a = acts.split(',').map { it.trim() }.filter { it.isNotEmpty() }
-                        val p = pkg
-                        when {
-                            p == null -> vm.say("Choisis une appli.")
-                            title.isBlank() -> vm.say("Donne un nom à la règle.")
-                            l.isEmpty() && i.isEmpty() && a.isEmpty() -> vm.say("Indique au moins un mot, un identifiant ou un écran.")
-                            else -> {
-                                vm.addCustomRule(CustomRule(vm.newScheduleId(), p, title.trim(), l, i, a))
-                                vm.say("Règle ajoutée : active-la dans la liste.")
-                                onClose()
-                            }
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Z.teal, contentColor = Z.onTeal),
-                ) { Text("Ajouter la règle", fontWeight = FontWeight.SemiBold) }
-                Spacer(Modifier.height(28.dp))
-            }
-        }
+    }
+    Box(Modifier.fillMaxWidth().background(Z.card).padding(horizontal = 20.dp, vertical = 12.dp)) {
+        Button(
+            onClick = add,
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+            shape = RoundedCornerShape(18.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Z.teal, contentColor = Z.onTeal),
+        ) { Text(if (chosen == null) "Ajouter la règle" else "Ajouter la règle pour ${chosen.label}", fontWeight = FontWeight.SemiBold) }
+    }
     }
 }
