@@ -162,7 +162,7 @@ sleep 2
 adb logcat -d -s FakeSnap:I | tail -1 | grep -q "TAB=Chat" && ok "Faux Snapchat est revenu sur le Chat" || ko "pas revenu sur le Chat ($(adb logcat -d -s FakeSnap:I | tail -1))"
 shot 05_snap_apres_stories
 adb logcat -c
-python3 scripts/tap.py "Spotlight" > /dev/null
+python3 scripts/tap.py "Spotlight" --any > /dev/null
 if wait_log "BLOCK_FEATURE id=sc_spotlight action=redirect" 8; then ok "appui sur Spotlight renvoyé vers le Chat"; else ko "onglet Spotlight NON détecté"; fi
 sleep 2
 adb logcat -d -s FakeSnap:I | tail -1 | grep -q "TAB=Chat" && ok "revenu sur le Chat après Spotlight" || ko "pas revenu sur le Chat après Spotlight"

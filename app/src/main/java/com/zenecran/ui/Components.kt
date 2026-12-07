@@ -486,16 +486,16 @@ fun TimelineBar(startMin: Int, endMin: Int, color: Color, nowMin: Int?, modifier
 // =====================================================================================  heures
 
 @Composable
-fun TimeBox(text: String, enabled: Boolean = true, onClick: () -> Unit) {
+fun TimeBox(text: String, enabled: Boolean = true, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
-        Modifier
+        modifier
             .clip(RoundedCornerShape(16.dp))
             .background(Z.cardHi)
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+            .padding(horizontal = 8.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, color = if (enabled) Z.textHi else Z.textLo, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text(text, color = if (enabled) Z.textHi else Z.textLo, fontSize = 24.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
     }
 }
 
@@ -521,10 +521,10 @@ fun TimeDialog(initial: Int, onDismiss: () -> Unit, onConfirm: (Int) -> Unit) {
 fun TimeRange(start: Int, end: Int, enabled: Boolean = true, onChange: (Int, Int) -> Unit) {
     var pickStart by remember { mutableStateOf(false) }
     var pickEnd by remember { mutableStateOf(false) }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        TimeBox(fmtClock(start), enabled) { pickStart = true }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        TimeBox(fmtClock(start), enabled, Modifier.weight(1f)) { pickStart = true }
         Text("→", color = Z.textLo, fontSize = 20.sp)
-        TimeBox(fmtClock(end), enabled) { pickEnd = true }
+        TimeBox(fmtClock(end), enabled, Modifier.weight(1f)) { pickEnd = true }
     }
     if (pickStart) TimeDialog(start, { pickStart = false }) { onChange(it, end); pickStart = false }
     if (pickEnd) TimeDialog(end, { pickEnd = false }) { onChange(start, it); pickEnd = false }

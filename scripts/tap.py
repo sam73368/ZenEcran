@@ -7,6 +7,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 label = sys.argv[1]
+ANYWHERE = "--any" in sys.argv  # accepte un élément n'importe où à l'écran (barres d'onglets d'autres applis)
 
 
 def screen_size():
@@ -32,8 +33,8 @@ for attempt in range(8):
             if len(b) == 4:
                 found = ((b[0] + b[2]) // 2, (b[1] + b[3]) // 2)
                 # Les onglets du bas sont toujours visibles : on les accepte même près du bas.
-                if SAFE_TOP <= found[1] <= SAFE_BOTTOM or found[1] > H * 0.85:
-                    if found[1] > H * 0.85 and label not in ("Accueil", "Limites", "Horaires", "Contenu", "Réglages"):
+                if ANYWHERE or SAFE_TOP <= found[1] <= SAFE_BOTTOM or found[1] > H * 0.85:
+                    if not ANYWHERE and found[1] > H * 0.85 and label not in ("Accueil", "Limites", "Horaires", "Contenu", "Réglages"):
                         continue
                     subprocess.run(["adb", "shell", "input", "tap", str(found[0]), str(found[1])])
                     print("touché", label, found)
