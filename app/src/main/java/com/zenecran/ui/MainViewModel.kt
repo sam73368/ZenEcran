@@ -29,7 +29,13 @@ data class UiState(
     val week: List<Long> = List(7) { 0L },
     val installed: List<InstalledApp> = emptyList(),
     val loaded: Boolean = false,
-)
+    /** Version modifiée installée → appli d'origine (ex. YouTube ReVanced → YouTube). */
+    val aliases: Map<String, String> = emptyMap(),
+) {
+    /** Paquet réellement installé pour une appli prédéfinie (l'originale, ou sa version modifiée). */
+    fun installedPkgFor(pkg: String): String? =
+        if (installed.any { it.pkg == pkg }) pkg else aliases.entries.firstOrNull { it.value == pkg }?.key
+}
 
 sealed interface UpdState {
     data object Idle : UpdState
@@ -108,7 +114,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 week = week.dropLast(1) + maxOf(week.last(), perApp.values.sum())
             }
             val installed = _ui.value.installed.ifEmpty { UsageRepo.launchableApps(ctx) }
-            _ui.value = UiState(usage, acc, battery, perApp, perApp.values.sum(), week, installed, true)
+            val aliases = com.zenecran.data.Presets.aliasMap(installed)
+            _ui.value = UiState(usage, acc, battery, perApp, perApp.values.sum(), week, installed, true, aliases)
         }
     }
 
@@ -135,6 +142,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         Store.updateConfig { it.copy(limits = it.limits + (pkg to min)) }
     }
 
+    /** Options d'une appli limitée (week-end, + minutes, avertissement). */
+    fun setAppPrefs(pkg: String, p: com.zenecran.data.AppPrefs) {
+        val c = Store.config.value
+        val old = c.prefs(pkg)
+        val base = c.limits[pkg] ?: 0
+        val oldWe = old.weekendMin ?: base
+        val newWe = p.weekendMin ?: base
+        val looser = (p.allowExtra && !old.allowExtra) || (base > 0 && (newWe == 0 || newWe > oldWe))
+        if (locked() && looser) {
+            deny()
+            return
+        }
+        Store.updateConfig { it.copy(appPrefs = it.appPrefs + (pkg to p)) }
+    }
+
     fun removeApp(pkg: String) {
         if (locked()) {
             deny()
@@ -152,6 +174,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         Store.updateConfig { it.copy(rules = it.rules + (id to old.copy(enabled = enabled, budgetMin = budgetMin))) }
+    }
+
+    /** Options d'un blocage (heures actives, message). Limiter les heures = assouplir. */
+    fun updateRule(id: String, f: (RuleConfig) -> RuleConfig) {
+        val old = Store.config.value.rules[id] ?: RuleConfig()
+        val new = f(old)
+        if (locked() && old.enabled && ((new.windowOn && !old.windowOn) || (new.windowOn && new != old && old.windowOn))) {
+            deny()
+            return
+        }
+        Store.updateConfig { it.copy(rules = it.rules + (id to new)) }
     }
 
     /** Destination après un blocage (auto, back, leave). */
@@ -192,8 +225,25 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun newScheduleId(): String = UUID.randomUUID().toString()
 
+    /** Plage verrouillée pendant qu'elle est en cours (option « verrouiller ») ou mode engagement. */
+    private fun scheduleLocked(id: String): Boolean {
+        val s = Store.config.value.schedules.firstOrNull { it.id == id } ?: return false
+        if (!s.enabled || !s.lockWhileActive) return false
+        val cal = java.util.Calendar.getInstance()
+        val minute = cal.get(java.util.Calendar.HOUR_OF_DAY) * 60 + cal.get(java.util.Calendar.MINUTE)
+        return s.covers(LocalDate.now().dayOfWeek.value, minute)
+    }
+
+    private fun denyLocked() {
+        messages.tryEmit("Cette plage est verrouillée tant qu'elle est en cours.")
+    }
+
     fun saveSchedule(s: Schedule) {
         val exists = Store.config.value.schedules.any { it.id == s.id }
+        if (exists && scheduleLocked(s.id)) {
+            denyLocked()
+            return
+        }
         if (locked() && exists) {
             deny()
             return
@@ -205,6 +255,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun deleteSchedule(id: String) {
+        if (scheduleLocked(id)) {
+            denyLocked()
+            return
+        }
         if (locked()) {
             deny()
             return
@@ -213,6 +267,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun toggleSchedule(id: String, on: Boolean) {
+        if (!on && scheduleLocked(id)) {
+            denyLocked()
+            return
+        }
         if (locked() && !on) {
             deny()
             return
@@ -224,11 +282,30 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun startFocus(minutes: Int) {
         val c = Store.config.value
-        if (c.limits.isEmpty() && c.schedules.none { it.enabled }) {
-            messages.tryEmit("Ajoute d'abord des applis dans « Limites » ou « Horaires ».")
+        val empty = if (c.focusScope == "custom") c.focusPkgs.isEmpty() else c.limits.isEmpty() && c.schedules.none { it.enabled }
+        if (empty) {
+            messages.tryEmit(
+                if (c.focusScope == "custom") "Choisis d'abord les applis à bloquer (Réglages → Concentration)."
+                else "Ajoute d'abord des applis dans « Limites » ou « Horaires »."
+            )
             return
         }
-        Store.updateConfig { it.copy(focusUntil = System.currentTimeMillis() + minutes * 60_000L) }
+        Store.updateConfig { it.copy(focusUntil = System.currentTimeMillis() + minutes * 60_000L, focusDefaultMin = minutes) }
+        messages.tryEmit("Concentration lancée pour ${com.zenecran.data.fmtMin(minutes)}.")
+    }
+
+    /** Réglage sans effet sur la sévérité (apparence, accueil, textes…). */
+    fun set(f: (com.zenecran.data.Config) -> com.zenecran.data.Config) {
+        Store.updateConfig(f)
+    }
+
+    /** Réglage qui peut assouplir le blocage : refusé pendant le mode engagement. */
+    fun setLoosening(f: (com.zenecran.data.Config) -> com.zenecran.data.Config) {
+        if (locked()) {
+            deny()
+            return
+        }
+        Store.updateConfig(f)
     }
 
     fun stopFocus() {
@@ -292,9 +369,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         Store.updateConfig { it.copy(warnMin = min) }
     }
 
-    fun setFeatureBack(back: Boolean) {
-        Store.updateConfig { it.copy(featureBack = back) }
-    }
 
     // ------------------------------------------------------------ règles personnalisées
 

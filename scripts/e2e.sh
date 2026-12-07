@@ -202,6 +202,16 @@ else
     ko "bulle introuvable"
 fi
 
+section "Blocage limité à certaines heures"
+HNOW=$(adb shell date +%H | tr -d '\r' | sed 's/^0//')
+H=$(( ( ${HNOW:-0} + 3 ) % 24 ))
+set_config "{\"rules\":{\"ig_reels\":{\"e\":true,\"b\":0,\"w\":true,\"ws\":$((H*60)),\"we\":$((H*60+30))}}}"
+start $IG/.MainActivity
+sleep 1
+start $IG/.ReelsActivity
+sleep 5
+has_log "BLOCK_FEATURE" && ko "Reels bloqués hors des heures choisies" || ok "Reels permis hors des heures choisies"
+
 section "Pas de faux positif"
 set_config '{"rules":{"ig_reels":{"e":true,"b":0},"ig_stories":{"e":true,"b":0},"fb_reels":{"e":true,"b":0},"fb_stories":{"e":true,"b":0},"fb_video":{"e":true,"b":0}}}'
 start $FB/.MainActivity
@@ -225,15 +235,25 @@ fi
 
 # ------------------------------------------------------------------ 5. interface
 section "Interface (captures)"
-set_config '{"limits":{"com.instagram.android":30,"com.facebook.katana":45},"rules":{"ig_reels":{"e":true,"b":0},"fb_stories":{"e":true,"b":10}},"schedules":[{"id":"n","name":"Nuit","pkgs":["com.instagram.android","com.facebook.katana"],"days":[1,2,3,4,5],"start":1320,"end":420,"on":true}]}'
+set_config '{"limits":{"com.instagram.android":30,"com.facebook.katana":45},"appPrefs":{"com.instagram.android":{"we":60,"ext":false,"warn":10}},"rules":{"ig_reels":{"e":true,"b":0},"fb_stories":{"e":true,"b":10,"w":true,"ws":480,"we":1020}},"schedules":[{"id":"n","name":"Nuit","emoji":"🌙","color":0,"pkgs":["com.instagram.android","com.facebook.katana"],"days":[1,2,3,4,5],"start":1320,"end":420,"on":true}]}'
 adb shell am start -W -n $ZEN/.MainActivity > /dev/null
 sleep 4
 shot 10_accueil
+adb shell input swipe 160 500 160 150 300
+sleep 1
+shot 10b_accueil_bas
 for tab in Limites Horaires Contenu Réglages; do
     if python3 scripts/tap.py "$tab"; then sleep 2; shot "11_$tab"; else ko "onglet $tab introuvable"; fi
 done
-python3 scripts/tap.py "Horaires" && sleep 1 && python3 scripts/tap.py "Nuit" && sleep 2 && shot 12_editeur_horaire
-adb shell input keyevent KEYCODE_BACK
+python3 scripts/tap.py "Limites" && sleep 1 && python3 scripts/tap.py "Faux Instagram" && sleep 2 && shot 12_limite_appli
+adb shell input keyevent KEYCODE_BACK; sleep 1
+python3 scripts/tap.py "Horaires" && sleep 1 && python3 scripts/tap.py "Nuit" && sleep 2 && shot 13_editeur_horaire
+adb shell input keyevent KEYCODE_BACK; sleep 1
+python3 scripts/tap.py "Contenu" && sleep 1 && python3 scripts/tap.py "Options du blocage" && sleep 1 && shot 14_options_blocage
+python3 scripts/tap.py "Réglages" && sleep 1 && python3 scripts/tap.py "Écran de blocage" && sleep 1 && shot 15_reglage_ecran
+adb shell input keyevent KEYCODE_BACK; sleep 1
+python3 scripts/tap.py "Thème" && sleep 1 && shot 16_reglage_theme
+adb shell input keyevent KEYCODE_BACK; sleep 1
 top | grep -q $ZEN && ok "l'interface s'ouvre et navigue sans planter" || ko "l'interface n'est plus au premier plan"
 
 # ------------------------------------------------------------------ bilan

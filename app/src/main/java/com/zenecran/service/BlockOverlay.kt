@@ -70,6 +70,9 @@ data class BlockInfo(
     val extMinutes: Int,
     val waitSec: Int,
     val quote: String,
+    val showQuote: Boolean = true,
+    val minimal: Boolean = false,
+    val closeSec: Int = 45,
     val onExtend: () -> Unit,
 )
 
@@ -164,8 +167,8 @@ fun BlockScreen(info: BlockInfo, onClose: () -> Unit) {
     val quote = remember { info.quote.ifBlank { quotes.random() } }
     val pulse = rememberInfiniteTransition(label = "pulse")
     val scale by pulse.animateFloat(
-        initialValue = 0.92f,
-        targetValue = 1.08f,
+        initialValue = if (info.minimal) 1f else 0.92f,
+        targetValue = if (info.minimal) 1f else 1.08f,
         animationSpec = infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = "scale",
     )
@@ -178,14 +181,14 @@ fun BlockScreen(info: BlockInfo, onClose: () -> Unit) {
     }
     // Sécurité : la fenêtre se ferme toute seule après 45 s.
     LaunchedEffect(Unit) {
-        delay(45_000)
+        delay(info.closeSec * 1000L)
         onClose()
     }
 
     Box(
         Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(Color(0xFF1F1654), Z.bg))),
+            .background(if (info.minimal) Brush.verticalGradient(listOf(Z.bg, Z.bg)) else Brush.verticalGradient(listOf(Color(0xFF1F1654), Z.bg))),
         contentAlignment = Alignment.Center,
     ) {
         Column(
@@ -230,8 +233,10 @@ fun BlockScreen(info: BlockInfo, onClose: () -> Unit) {
                 Spacer(Modifier.height(6.dp))
                 Text(info.usedLine, color = Z.textLo, fontSize = 14.sp, textAlign = TextAlign.Center)
             }
-            Spacer(Modifier.height(22.dp))
-            Text(quote, color = Z.teal, fontSize = 15.sp, textAlign = TextAlign.Center, fontWeight = FontWeight.Medium)
+            if (info.showQuote && !info.minimal) {
+                Spacer(Modifier.height(22.dp))
+                Text(quote, color = Z.teal, fontSize = 15.sp, textAlign = TextAlign.Center, fontWeight = FontWeight.Medium)
+            }
             Spacer(Modifier.height(36.dp))
             Button(
                 onClick = onClose,

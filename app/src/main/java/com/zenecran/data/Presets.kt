@@ -152,4 +152,26 @@ object Presets {
     )
 
     fun appLabel(pkg: String): String? = apps.firstOrNull { it.pkg == pkg }?.label
+
+    /** Versions modifiées connues (ReVanced, Morphe…) : même appli sous un autre nom de paquet. */
+    private val variants = mapOf(
+        "com.google.android.youtube" to listOf(
+            "app.revanced.android.youtube", "app.rvx.android.youtube", "app.morphe.android.youtube",
+            "com.vanced.android.youtube", "com.google.android.apps.youtube.vanced",
+        ),
+        "com.instagram.android" to listOf("com.instander.android", "cc.honista.app"),
+        "com.zhiliaoapp.musically" to listOf("com.ss.android.ugc.trill"),
+    )
+
+    /** Appli d'origine pour une version modifiée : par liste connue, sinon par nom identique (« YouTube »). */
+    fun aliasMap(installed: List<InstalledApp>): Map<String, String> {
+        val out = HashMap<String, String>()
+        for (a in installed) {
+            if (apps.any { it.pkg == a.pkg }) continue
+            val byList = variants.entries.firstOrNull { a.pkg in it.value }?.key
+            val byLabel = apps.firstOrNull { it.label.equals(a.label.trim(), ignoreCase = true) }?.pkg
+            (byList ?: byLabel)?.let { out[a.pkg] = it }
+        }
+        return out
+    }
 }

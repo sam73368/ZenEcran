@@ -50,6 +50,8 @@ class GuardService : AccessibilityService() {
     private val activityByPkg = HashMap<String, String>()
     private var ignored: Set<String> = setOf("com.android.systemui", "android")
     private var protectedPkgs: Set<String> = emptySet()
+    /** Version modifiée → appli d'origine (ex. YouTube ReVanced → YouTube). */
+    @Volatile private var aliases: Map<String, String> = emptyMap()
     private var listsAt = 0L
 
     @Volatile private var usage: Map<String, Long> = emptyMap()
@@ -188,6 +190,11 @@ class GuardService : AccessibilityService() {
         } catch (_: Exception) {
         }
         protectedPkgs = UsageRepo.protectedPackages(this)
+        aliases = try {
+            com.zenecran.data.Presets.aliasMap(UsageRepo.launchableApps(this))
+        } catch (_: Exception) {
+            emptyMap()
+        }
         listsAt = SystemClock.elapsedRealtime()
     }
 
@@ -250,7 +257,7 @@ class GuardService : AccessibilityService() {
             }
         }
         val dm = resources.displayMetrics
-        return ScreenCtx(pkg, roots, activity, titles, dm.widthPixels, dm.heightPixels)
+        return ScreenCtx(pkg, roots, activity, titles, dm.widthPixels, dm.heightPixels, aliases[pkg] ?: pkg)
     }
 
     // ---------------------------------------------------------------- boucle 1 s
@@ -339,8 +346,8 @@ class GuardService : AccessibilityService() {
     }
 
     private fun reasonFor(pkg: String, cfg: Config, now: Long): Reason? {
+        if (cfg.isFocus(now) && cfg.focusTargets(pkg)) return Reason.Focus(cfg.focusUntil)
         if (!cfg.isMonitored(pkg)) return null
-        if (cfg.isFocus(now)) return Reason.Focus(cfg.focusUntil)
 
         val cal = Calendar.getInstance()
         val minute = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
@@ -349,7 +356,7 @@ class GuardService : AccessibilityService() {
             return Reason.Window(it.name, it.endMin, it.startMin == it.endMin)
         }
 
-        val limit = cfg.limits[pkg] ?: 0
+        val limit = cfg.limitFor(pkg, dow)
         if (limit > 0) {
             val extras = Store.daily().extras[pkg] ?: 0
             val allowedMin = limit + extras * cfg.extMinutes
@@ -362,9 +369,10 @@ class GuardService : AccessibilityService() {
 
     /** Petit message quand il ne reste que quelques minutes (une seule fois par palier). */
     private fun warnIfClose(pkg: String, cfg: Config, allowedMin: Int, used: Long) {
-        if (cfg.warnMin <= 0) return
+        val warn = cfg.warnFor(pkg)
+        if (warn <= 0) return
         val remaining = allowedMin * 60_000L - used
-        if (remaining <= 0 || remaining > cfg.warnMin * 60_000L) return
+        if (remaining <= 0 || remaining > warn * 60_000L) return
         val key = "${Store.today()}|$pkg|$allowedMin"
         if (warned.add(key)) {
             val left = ((remaining + 59_999L) / 60_000L).toInt()
@@ -417,7 +425,8 @@ class GuardService : AccessibilityService() {
             }
         }
         Log.i(TAG, "BLOCK_APP pkg=$pkg reason=$tag")
-        val canExtend = reason is Reason.Limit && !cfg.isStrict() && extras < cfg.extMax
+        Store.countBlock(pkg)
+        val canExtend = reason is Reason.Limit && !cfg.isStrict() && extras < cfg.extMax && cfg.prefs(pkg).allowExtra
 
         performGlobalAction(GLOBAL_ACTION_HOME)
         eventPkg = null
@@ -431,7 +440,10 @@ class GuardService : AccessibilityService() {
                 canExtend = canExtend,
                 extMinutes = cfg.extMinutes,
                 waitSec = cfg.extWaitSec,
-                quote = cfg.quote,
+                quote = if (cfg.quotes) cfg.quote else "",
+                showQuote = cfg.quotes,
+                minimal = cfg.overlayStyle == "minimal",
+                closeSec = cfg.overlayCloseSec,
                 onExtend = {
                     Store.updateDaily { d -> d.copy(extras = d.extras + (pkg to ((d.extras[pkg] ?: 0) + 1))) }
                 },
@@ -445,7 +457,13 @@ class GuardService : AccessibilityService() {
     private fun featureStep(pkg: String, cfg: Config, countBudget: Boolean) {
         // Mode capture : on laisse l'utilisateur aller sur l'écran qu'il veut capturer.
         if (cfg.captureMode) return
-        val defs = cfg.allFeatures().filter { it.pkg == pkg && cfg.rules[it.id]?.enabled == true }
+        val base = aliases[pkg] ?: pkg
+        val cal = Calendar.getInstance()
+        val minute = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
+        val dow = LocalDate.now().dayOfWeek.value
+        val defs = cfg.allFeatures().filter {
+            (it.pkg == pkg || it.pkg == base) && cfg.rules[it.id]?.let { rc -> rc.enabled && rc.activeAt(dow, minute) } == true
+        }
         if (defs.isEmpty()) return
         val nowElapsed = SystemClock.elapsedRealtime()
         // Laisse le temps au « retour » de faire son effet avant de re-vérifier.
@@ -485,7 +503,7 @@ class GuardService : AccessibilityService() {
         val repeated = featureAttempts > 1
         val rc = Store.config.value.rules[d.id]
         val action = rc?.action ?: "auto"
-        val goHome = featureAttempts >= 3 || action == "leave" || (action == "auto" && !Store.config.value.featureBack)
+        val goHome = featureAttempts >= 3 || action == "leave"
         val redirected = !goHome && when (action) {
             "back" -> false
             "click" -> Detector.clickTarget(screen, listOfNotNull(rc?.targetId), listOfNotNull(rc?.targetDesc))
@@ -498,9 +516,12 @@ class GuardService : AccessibilityService() {
         if (d.activities.isNotEmpty()) activityByPkg.remove(d.pkg)
         Log.i(TAG, "BLOCK_FEATURE id=${d.id} action=${if (redirected) "redirect" else if (goHome) "home" else "back"}")
         if (!repeated) {
-            val appName = labelOf(d.pkg)
-            val msg = if (hard) "${d.title} est bloqué sur $appName" else "Budget ${d.title} épuisé pour aujourd'hui"
-            Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+            Store.countBlock(screen.pkg)
+            if (rc?.toast != false) {
+                val appName = labelOf(screen.pkg)
+                val msg = if (hard) "${d.title} est bloqué sur $appName" else "Temps de ${d.title} épuisé pour aujourd'hui"
+                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+            }
         }
     }
 

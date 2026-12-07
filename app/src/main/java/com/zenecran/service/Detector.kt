@@ -12,7 +12,13 @@ class ScreenCtx(
     val titles: List<String>,
     val screenW: Int,
     val screenH: Int,
-)
+    /** Appli d'origine si c'est une version modifiée (ex. YouTube ReVanced → com.google.android.youtube). */
+    val basePkg: String = pkg,
+) {
+    /** Identifiants complets à essayer : ceux de l'appli et ceux de l'appli d'origine. */
+    fun fullIds(id: String): List<String> =
+        if (id.contains(":id/")) listOf(id) else listOf("$pkg:id/$id", "$basePkg:id/$id").distinct()
+}
 
 /** Repère les fonctionnalités (Reels, Stories, Shorts…) dans les fenêtres de l'appli au premier plan. */
 object Detector {
@@ -33,13 +39,13 @@ object Detector {
         // 2) Identifiants : recherche directe par Android (rapide et fiable)
         for (d in defs) {
             if (d in found || d.ids.isEmpty()) continue
-            if (ctx.roots.any { r -> d.ids.any { id -> visibleById(r, fullId(ctx.pkg, id)) } }) found += d
+            if (ctx.roots.any { r -> d.ids.any { id -> ctx.fullIds(id).any { visibleById(r, it) } } }) found += d
         }
 
         // 2 bis) Onglet actif repéré par son identifiant
         for (d in defs) {
             if (d in found || d.selectedIds.isEmpty()) continue
-            if (ctx.roots.any { r -> d.selectedIds.any { id -> selectedById(r, fullId(ctx.pkg, id)) } }) found += d
+            if (ctx.roots.any { r -> d.selectedIds.any { id -> ctx.fullIds(id).any { selectedById(r, it) } } }) found += d
         }
 
         // 3) Descriptions, titres, onglets sélectionnés, structure vidéo : un seul parcours de l'arbre
@@ -149,10 +155,12 @@ object Detector {
     /** Appuie sur le bouton qui porte cet identifiant (ou sur son parent appuyable). */
     fun clickById(ctx: ScreenCtx, id: String): Boolean {
         for (r in ctx.roots) {
-            val nodes = try {
-                r.findAccessibilityNodeInfosByViewId(fullId(ctx.pkg, id))
-            } catch (e: Exception) {
-                emptyList()
+            val nodes = ctx.fullIds(id).flatMap { full ->
+                try {
+                    r.findAccessibilityNodeInfosByViewId(full)
+                } catch (e: Exception) {
+                    emptyList()
+                }
             }
             for (n in nodes) {
                 if (!n.isVisibleToUser) continue

@@ -83,17 +83,46 @@ object Store {
 
     // ---------- JSON ----------
 
+    private fun ints(a: JSONArray?): Set<Int> {
+        val out = mutableSetOf<Int>()
+        if (a != null) for (j in 0 until a.length()) out += a.getInt(j)
+        return out
+    }
+
+    private fun strs(a: JSONArray?): List<String> {
+        val out = mutableListOf<String>()
+        if (a != null) for (j in 0 until a.length()) out += a.getString(j)
+        return out
+    }
+
+    private fun intMap(o: JSONObject?): Map<String, Int> {
+        val out = mutableMapOf<String, Int>()
+        o?.keys()?.forEach { k -> out[k] = o.optInt(k) }
+        return out
+    }
+
+    private fun mapObj(m: Map<String, Int>): JSONObject {
+        val o = JSONObject()
+        m.forEach { (k, v) -> o.put(k, v) }
+        return o
+    }
+
     private fun encodeConfig(c: Config): String {
         val o = JSONObject()
-        val limits = JSONObject()
-        c.limits.forEach { (k, v) -> limits.put(k, v) }
-        o.put("limits", limits)
+        o.put("limits", mapObj(c.limits))
+        val prefs = JSONObject()
+        c.appPrefs.forEach { (k, v) ->
+            prefs.put(k, JSONObject().put("we", v.weekendMin ?: -1).put("ext", v.allowExtra).put("warn", v.warnMin ?: -1))
+        }
+        o.put("appPrefs", prefs)
         val rules = JSONObject()
         c.rules.forEach { (k, v) ->
             rules.put(
                 k,
                 JSONObject().put("e", v.enabled).put("b", v.budgetMin).put("a", v.action)
-                    .put("ti", v.targetId ?: "").put("td", v.targetDesc ?: "").put("tn", v.targetName ?: ""),
+                    .put("ti", v.targetId ?: "").put("td", v.targetDesc ?: "").put("tn", v.targetName ?: "")
+                    .put("toast", v.toast).put("w", v.windowOn).put("ws", v.winStart).put("we", v.winEnd)
+                    .put("wd", JSONArray(v.winDays.toList())),
             )
         }
         o.put("rules", rules)
@@ -108,6 +137,9 @@ object Store {
                     .put("start", s.startMin)
                     .put("end", s.endMin)
                     .put("on", s.enabled)
+                    .put("emoji", s.emoji)
+                    .put("color", s.color)
+                    .put("lock", s.lockWhileActive)
             )
         }
         o.put("schedules", schedules)
@@ -133,9 +165,18 @@ object Store {
         o.put("strict", c.strictUntil)
         o.put("diag", c.diagnostic)
         o.put("cap", c.captureMode)
+        o.put("focusDef", c.focusDefaultMin)
+        o.put("focusScope", c.focusScope)
+        o.put("focusPkgs", JSONArray(c.focusPkgs.toList()))
         o.put("accent", c.accent)
         o.put("amoled", c.amoled)
+        o.put("textSize", c.textSize)
+        o.put("homeCards", JSONArray(c.homeCards.toList()))
+        o.put("topCount", c.topCount)
         o.put("quote", c.quote)
+        o.put("quotes", c.quotes)
+        o.put("ovStyle", c.overlayStyle)
+        o.put("ovClose", c.overlayCloseSec)
         o.put("extMin", c.extMinutes)
         o.put("extMax", c.extMax)
         o.put("extWait", c.extWaitSec)
@@ -148,15 +189,33 @@ object Store {
         if (s == null) return Config()
         return try {
             val o = JSONObject(s)
-            val limits = mutableMapOf<String, Int>()
-            o.optJSONObject("limits")?.let { l -> l.keys().forEach { k -> limits[k] = l.optInt(k) } }
+            val prefs = mutableMapOf<String, AppPrefs>()
+            o.optJSONObject("appPrefs")?.let { p ->
+                p.keys().forEach { k ->
+                    val x = p.getJSONObject(k)
+                    prefs[k] = AppPrefs(
+                        weekendMin = x.optInt("we", -1).takeIf { it >= 0 },
+                        allowExtra = x.optBoolean("ext", true),
+                        warnMin = x.optInt("warn", -1).takeIf { it >= 0 },
+                    )
+                }
+            }
             val rules = mutableMapOf<String, RuleConfig>()
             o.optJSONObject("rules")?.let { r ->
                 r.keys().forEach { k ->
                     val x = r.getJSONObject(k)
                     rules[k] = RuleConfig(
-                        x.optBoolean("e"), x.optInt("b"), x.optString("a", "auto"),
-                        x.optString("ti").ifEmpty { null }, x.optString("td").ifEmpty { null }, x.optString("tn").ifEmpty { null },
+                        enabled = x.optBoolean("e"),
+                        budgetMin = x.optInt("b"),
+                        action = x.optString("a", "auto"),
+                        targetId = x.optString("ti").ifEmpty { null },
+                        targetDesc = x.optString("td").ifEmpty { null },
+                        targetName = x.optString("tn").ifEmpty { null },
+                        toast = x.optBoolean("toast", true),
+                        windowOn = x.optBoolean("w", false),
+                        winStart = x.optInt("ws", 8 * 60),
+                        winEnd = x.optInt("we", 17 * 60),
+                        winDays = ints(x.optJSONArray("wd")).ifEmpty { ALL_DAYS },
                     )
                 }
             }
@@ -164,18 +223,17 @@ object Store {
             o.optJSONArray("schedules")?.let { arr ->
                 for (i in 0 until arr.length()) {
                     val x = arr.getJSONObject(i)
-                    val pk = mutableSetOf<String>()
-                    x.optJSONArray("pkgs")?.let { a -> for (j in 0 until a.length()) pk += a.getString(j) }
-                    val dy = mutableSetOf<Int>()
-                    x.optJSONArray("days")?.let { a -> for (j in 0 until a.length()) dy += a.getInt(j) }
                     schedules += Schedule(
                         id = x.getString("id"),
                         name = x.optString("name", "Plage"),
-                        pkgs = pk,
-                        days = dy,
+                        pkgs = strs(x.optJSONArray("pkgs")).toSet(),
+                        days = ints(x.optJSONArray("days")),
                         startMin = x.optInt("start", 22 * 60),
                         endMin = x.optInt("end", 7 * 60),
                         enabled = x.optBoolean("on", true),
+                        emoji = x.optString("emoji", "🌙").ifEmpty { "🌙" },
+                        color = x.optInt("color", 0),
+                        lockWhileActive = x.optBoolean("lock", false),
                     )
                 }
             }
@@ -183,25 +241,17 @@ object Store {
             o.optJSONArray("custom")?.let { arr ->
                 for (i in 0 until arr.length()) {
                     val x = arr.getJSONObject(i)
-                    val lb = mutableListOf<String>()
-                    x.optJSONArray("labels")?.let { a -> for (j in 0 until a.length()) lb += a.getString(j) }
-                    val ids = mutableListOf<String>()
-                    x.optJSONArray("ids")?.let { a -> for (j in 0 until a.length()) ids += a.getString(j) }
-                    val acts = mutableListOf<String>()
-                    x.optJSONArray("acts")?.let { a -> for (j in 0 until a.length()) acts += a.getString(j) }
-                    fun list(k: String): List<String> {
-                        val out = mutableListOf<String>()
-                        x.optJSONArray(k)?.let { a -> for (j in 0 until a.length()) out += a.getString(j) }
-                        return out
-                    }
                     custom += CustomRule(
-                        x.getString("id"), x.getString("pkg"), x.optString("title", "Règle"), lb, ids, acts,
-                        list("descs"), list("titles"), list("selIds"), x.optString("sum", "Règle personnalisée"),
+                        x.getString("id"), x.getString("pkg"), x.optString("title", "Règle"),
+                        strs(x.optJSONArray("labels")), strs(x.optJSONArray("ids")), strs(x.optJSONArray("acts")),
+                        strs(x.optJSONArray("descs")), strs(x.optJSONArray("titles")), strs(x.optJSONArray("selIds")),
+                        x.optString("sum", "Règle personnalisée"),
                     )
                 }
             }
             Config(
-                limits = limits,
+                limits = intMap(o.optJSONObject("limits")),
+                appPrefs = prefs,
                 rules = rules,
                 customRules = custom,
                 schedules = schedules,
@@ -210,9 +260,18 @@ object Store {
                 strictUntil = o.optLong("strict", 0L),
                 diagnostic = o.optBoolean("diag", false),
                 captureMode = o.optBoolean("cap", false),
+                focusDefaultMin = o.optInt("focusDef", 60),
+                focusScope = o.optString("focusScope", "monitored"),
+                focusPkgs = strs(o.optJSONArray("focusPkgs")).toSet(),
                 accent = o.optInt("accent", 0),
                 amoled = o.optBoolean("amoled", false),
+                textSize = o.optInt("textSize", 1),
+                homeCards = o.optJSONArray("homeCards")?.let { strs(it).toSet() } ?: HOME_CARDS.toSet(),
+                topCount = o.optInt("topCount", 5),
                 quote = o.optString("quote", ""),
+                quotes = o.optBoolean("quotes", true),
+                overlayStyle = o.optString("ovStyle", "full"),
+                overlayCloseSec = o.optInt("ovClose", 45),
                 extMinutes = o.optInt("extMin", 5),
                 extMax = o.optInt("extMax", 2),
                 extWaitSec = o.optInt("extWait", 15),
@@ -224,31 +283,28 @@ object Store {
         }
     }
 
-    private fun encodeDaily(d: Daily): String {
-        val o = JSONObject().put("day", d.day)
-        val f = JSONObject()
-        d.featureSec.forEach { (k, v) -> f.put(k, v) }
-        val e = JSONObject()
-        d.extras.forEach { (k, v) -> e.put(k, v) }
-        val a = JSONObject()
-        d.appMs.forEach { (k, v) -> a.put(k, v) }
-        o.put("f", f).put("e", e).put("a", a)
-        return o.toString()
-    }
+    private fun encodeDaily(d: Daily): String =
+        JSONObject().put("day", d.day)
+            .put("f", mapObj(d.featureSec)).put("e", mapObj(d.extras))
+            .put("a", mapObj(d.appMs)).put("k", mapObj(d.blocks))
+            .toString()
 
     private fun decodeDaily(s: String?): Daily {
         if (s == null) return Daily(day = today())
         return try {
             val o = JSONObject(s)
-            val f = mutableMapOf<String, Int>()
-            o.optJSONObject("f")?.let { j -> j.keys().forEach { k -> f[k] = j.optInt(k) } }
-            val e = mutableMapOf<String, Int>()
-            o.optJSONObject("e")?.let { j -> j.keys().forEach { k -> e[k] = j.optInt(k) } }
-            val a = mutableMapOf<String, Int>()
-            o.optJSONObject("a")?.let { j -> j.keys().forEach { k -> a[k] = j.optInt(k) } }
-            Daily(o.optString("day", today()), f, e, a)
+            Daily(
+                o.optString("day", today()),
+                intMap(o.optJSONObject("f")), intMap(o.optJSONObject("e")),
+                intMap(o.optJSONObject("a")), intMap(o.optJSONObject("k")),
+            )
         } catch (ex: Exception) {
             Daily(day = today())
         }
+    }
+
+    /** Compte un blocage déclenché aujourd'hui pour cette appli. */
+    fun countBlock(pkg: String) {
+        updateDaily { d -> d.copy(blocks = d.blocks + (pkg to ((d.blocks[pkg] ?: 0) + 1))) }
     }
 }
