@@ -245,14 +245,21 @@ shot 10b_accueil_bas
 for tab in Limites Horaires Contenu Réglages; do
     if python3 scripts/tap.py "$tab"; then sleep 2; shot "11_$tab"; else ko "onglet $tab introuvable"; fi
 done
-python3 scripts/tap.py "Limites" && sleep 1 && python3 scripts/tap.py "Faux Instagram" && sleep 2 && shot 12_limite_appli
+shot_page() { # onglet, élément à toucher, nom de la capture
+    python3 scripts/tap.py "$1" > /dev/null && sleep 1
+    if python3 scripts/tap.py "$2" > /dev/null; then sleep 2; shot "$3"; else ko "« $2 » introuvable dans $1"; fi
+}
+shot_page Limites "Faux Instagram" 12_limite_appli
 adb shell input keyevent KEYCODE_BACK; sleep 1
-python3 scripts/tap.py "Horaires" && sleep 1 && python3 scripts/tap.py "Nuit" && sleep 2 && shot 13_editeur_horaire
+shot_page Horaires "Nuit" 13_editeur_horaire
 adb shell input keyevent KEYCODE_BACK; sleep 1
-python3 scripts/tap.py "Contenu" && sleep 1 && python3 scripts/tap.py "Options du blocage" && sleep 1 && shot 14_options_blocage
-python3 scripts/tap.py "Réglages" && sleep 1 && python3 scripts/tap.py "Écran de blocage" && sleep 1 && shot 15_reglage_ecran
+shot_page Contenu "Options du blocage" 14_options_blocage
+adb shell input swipe 160 450 160 200 300; sleep 1; shot 14b_options_suite
+shot_page Réglages "Écran de blocage" 15_reglage_ecran
 adb shell input keyevent KEYCODE_BACK; sleep 1
-python3 scripts/tap.py "Thème" && sleep 1 && shot 16_reglage_theme
+shot_page Réglages "Thème" 16_reglage_theme
+adb shell input keyevent KEYCODE_BACK; sleep 1
+shot_page Réglages "Concentration" 17_reglage_concentration
 adb shell input keyevent KEYCODE_BACK; sleep 1
 top | grep -q $ZEN && ok "l'interface s'ouvre et navigue sans planter" || ko "l'interface n'est plus au premier plan"
 
