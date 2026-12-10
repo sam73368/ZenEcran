@@ -404,6 +404,40 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         messages.tryEmit("Règle « ${r.title} » créée et activée. Bulle fermée : retourne dans l'appli pour tester.")
     }
 
+    // ------------------------------------------------------------ pause d'urgence
+
+    fun pausesLeft(): Int {
+        val c = Store.config.value
+        return if (c.pauseMaxPerDay >= 99) 99 else (c.pauseMaxPerDay - Store.daily().pauses).coerceAtLeast(0)
+    }
+
+    /** Raison pour laquelle la pause est impossible, ou null si elle est permise. */
+    fun pauseBlockedReason(): String? {
+        val c = Store.config.value
+        return when {
+            c.pauseMaxPerDay == 0 -> "La pause d'urgence est désactivée (Réglages → Pause d'urgence)."
+            pausesLeft() == 0 -> "Plus de pause disponible aujourd'hui (${c.pauseMaxPerDay} déjà utilisée${if (c.pauseMaxPerDay > 1) "s" else ""})."
+            c.isStrict() && !c.pauseInStrict -> "Mode engagement actif : la pause d'urgence n'est pas permise."
+            else -> null
+        }
+    }
+
+    fun startPause(minutes: Int) {
+        pauseBlockedReason()?.let {
+            messages.tryEmit(it)
+            return
+        }
+        val m = minutes.coerceIn(1, Store.config.value.pauseMaxMin)
+        Store.updateConfig { it.copy(pauseUntil = System.currentTimeMillis() + m * 60_000L) }
+        Store.updateDaily { it.copy(pauses = it.pauses + 1) }
+        messages.tryEmit("Blocages en pause pendant ${com.zenecran.data.fmtMin(m)}.")
+    }
+
+    fun stopPause() {
+        Store.updateConfig { it.copy(pauseUntil = 0L) }
+        messages.tryEmit("Blocages réactivés.")
+    }
+
     fun say(msg: String) {
         messages.tryEmit(msg)
     }

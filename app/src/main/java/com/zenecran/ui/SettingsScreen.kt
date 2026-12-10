@@ -39,6 +39,7 @@ import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.PauseCircle
 import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Shield
@@ -96,6 +97,7 @@ fun SettingsScreen(vm: MainViewModel) {
             "extra" -> ExtraPage(vm, back)
             "warn" -> WarnPage(vm, back)
             "focus" -> FocusPage(vm, back)
+            "pause" -> PausePage(vm, back)
             "appearance" -> AppearancePage(vm, back)
             "strict" -> StrictPage(vm, back)
             "captures" -> CapturesPage(vm, back)
@@ -133,6 +135,15 @@ private fun SettingsHome(vm: MainViewModel, open: (String) -> Unit) {
                 SettingRow("Bouton « + minutes »", "Attente, durée, nombre par jour", Icons.Rounded.AddAlarm, Z.amber, if (cfg.extMax == 0) "Désactivé" else "+${cfg.extMinutes} ×${cfg.extMax}", onClick = { open("extra") })
                 SettingRow("Avertissements", "Prévenir avant la fin d'une limite", Icons.Rounded.NotificationsActive, Z.teal, if (cfg.warnMin == 0) "Non" else "${cfg.warnMin} min avant", onClick = { open("warn") })
                 SettingRow("Concentration", "Durée par défaut, applis bloquées", Icons.Rounded.Bolt, Z.violet, fmtMin(cfg.focusDefaultMin), onClick = { open("focus") })
+                SettingRow(
+                    "Pause d'urgence", "Contourner tous les blocages un moment", Icons.Rounded.PauseCircle, Z.amber,
+                    when {
+                        cfg.pauseMaxPerDay == 0 -> "Désactivée"
+                        cfg.pauseMaxPerDay >= 99 -> "Illimitée"
+                        else -> "${cfg.pauseMaxPerDay}/jour"
+                    },
+                    onClick = { open("pause") },
+                )
             }
         }
 
@@ -418,6 +429,47 @@ private fun PrivacyPage(onBack: () -> Unit) {
                     "Pour un vrai verrou, fais garder le code de ton téléphone par quelqu'un de confiance.",
                 color = Z.textLo, fontSize = 14.sp, lineHeight = 20.sp,
             )
+        }
+    }
+}
+
+@Composable
+private fun PausePage(vm: MainViewModel, onBack: () -> Unit) {
+    val cfg by Store.config.collectAsState()
+    val locked = cfg.isStrict()
+    SubPage(
+        "Pause d'urgence",
+        "Suspend tous les blocages pendant quelques minutes quand tu as vraiment besoin d'une appli. " +
+            "Accessible depuis l'accueil et depuis l'écran de blocage.",
+        onBack,
+    ) {
+        if (locked) item { Pill("🔒 Réglages verrouillés par le mode engagement", Z.amber.copy(alpha = 0.15f), Z.amber) }
+        card {
+            Button(
+                onClick = { Store.openPause.value = true },
+                modifier = Modifier.fillMaxWidth().height(50.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Z.amber, contentColor = Z.onTeal),
+            ) { Text("Prendre une pause maintenant", fontWeight = FontWeight.SemiBold) }
+        }
+        card {
+            FieldLabel("Nombre de pauses par jour")
+            ChoiceChips(listOf("Désactivée" to 0, "1" to 1, "2" to 2, "3" to 3, "5" to 5, "Illimitée" to 99), cfg.pauseMaxPerDay, !locked) { n ->
+                vm.setLoosening { it.copy(pauseMaxPerDay = n) }
+            }
+            FieldLabel("Durée maximum d'une pause")
+            ChoiceChips(listOf("5 min" to 5, "10 min" to 10, "15 min" to 15, "30 min" to 30, "1 h" to 60), cfg.pauseMaxMin, !locked) { m ->
+                vm.setLoosening { it.copy(pauseMaxMin = m) }
+            }
+            FieldLabel("Temps de réflexion avant de pouvoir confirmer")
+            ChoiceChips(listOf("Aucun" to 0, "10 s" to 10, "20 s" to 20, "45 s" to 45, "90 s" to 90), cfg.pauseWaitSec, !locked) { w ->
+                vm.setLoosening { it.copy(pauseWaitSec = w) }
+            }
+            Spacer(Modifier.height(6.dp))
+            SwitchRow(
+                "Permise pendant le mode engagement",
+                "Avec un temps de réflexion doublé",
+                cfg.pauseInStrict, enabled = !locked,
+            ) { on -> vm.setLoosening { it.copy(pauseInStrict = on) } }
         }
     }
 }

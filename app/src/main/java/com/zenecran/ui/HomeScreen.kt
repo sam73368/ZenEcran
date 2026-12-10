@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.PauseCircle
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Button
@@ -123,6 +124,22 @@ fun HomeScreen(vm: MainViewModel, goTab: (Int) -> Unit) {
             Column(Modifier.padding(top = 8.dp)) {
                 Text(dateText, color = Z.textLo, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                 Text("$greeting 👋", color = Z.textHi, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+        if (cfg.isPaused(now)) {
+            item {
+                ZenCard(highlight = Z.amber) {
+                    Text("⏸ Blocages en pause", color = Z.amber, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        "Tout reprend dans ${fmtMin(((cfg.pauseUntil - now) / 60_000L).toInt() + 1)}.",
+                        color = Z.textLo, fontSize = 13.sp,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Button(
+                        onClick = { vm.stopPause() },
+                        colors = ButtonDefaults.buttonColors(containerColor = Z.amber, contentColor = Z.onTeal),
+                    ) { Text("Reprendre maintenant", fontWeight = FontWeight.SemiBold) }
+                }
             }
         }
         if (ui.loaded) item { StatusCard(ui, alwaysShow = false) }
@@ -230,6 +247,17 @@ fun HomeScreen(vm: MainViewModel, goTab: (Int) -> Unit) {
                         }
                         if (i < top.lastIndex) Box(Modifier.fillMaxWidth().height(1.dp).background(Z.line.copy(alpha = 0.5f)))
                     }
+                }
+            }
+        }
+        if (!cfg.isPaused(now) && cfg.pauseMaxPerDay > 0) {
+            item {
+                ZenCard(padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 4.dp)) {
+                    SettingRow(
+                        "Pause d'urgence",
+                        if (cfg.pauseMaxPerDay >= 99) "Suspendre tous les blocages un moment" else "${vm.pausesLeft()} sur ${cfg.pauseMaxPerDay} restante(s) aujourd'hui",
+                        Icons.Rounded.PauseCircle, Z.amber, onClick = { Store.openPause.value = true },
+                    )
                 }
             }
         }

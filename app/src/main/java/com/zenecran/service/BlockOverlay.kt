@@ -73,6 +73,8 @@ data class BlockInfo(
     val showQuote: Boolean = true,
     val minimal: Boolean = false,
     val closeSec: Int = 45,
+    val canPause: Boolean = false,
+    val onPause: () -> Unit = {},
     val onExtend: () -> Unit,
 )
 
@@ -244,6 +246,13 @@ fun BlockScreen(info: BlockInfo, onClose: () -> Unit) {
                 colors = ButtonDefaults.buttonColors(containerColor = Z.teal, contentColor = Z.onTeal),
             ) {
                 Text("Retour à l'accueil", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            }
+            if (info.canPause) {
+                Spacer(Modifier.height(4.dp))
+                androidx.compose.material3.TextButton(onClick = {
+                    info.onPause()
+                    onClose()
+                }) { Text("⏸ Pause d'urgence…", color = Z.textLo) }
             }
             if (info.canExtend) {
                 Spacer(Modifier.height(10.dp))

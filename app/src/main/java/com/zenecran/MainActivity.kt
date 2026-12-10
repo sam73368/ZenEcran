@@ -39,5 +39,6 @@ class MainActivity : ComponentActivity() {
     /** Ouverture demandée par la bulle de capture. */
     private fun handle(intent: android.content.Intent?) {
         intent?.getStringExtra("capture")?.let { Store.openCapture.value = it }
+        if (intent?.getBooleanExtra("pause", false) == true) Store.openPause.value = true
     }
 }

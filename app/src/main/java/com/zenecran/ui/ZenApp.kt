@@ -84,6 +84,8 @@ fun ZenApp(vm: MainViewModel) {
         return
     }
 
+    val openPause by Store.openPause.collectAsState()
+
     val items = listOf(
         NavItem("Accueil", Icons.Rounded.Home),
         NavItem("Limites", Icons.Rounded.Timer),
@@ -113,6 +115,7 @@ fun ZenApp(vm: MainViewModel) {
                 }
             }
             FloatingNav(items, tab, Modifier.align(Alignment.BottomCenter)) { tab = it }
+            if (openPause) PauseSheet(vm) { Store.openPause.value = false }
         }
     }
 }

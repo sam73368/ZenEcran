@@ -119,7 +119,16 @@ data class Config(
     val warnMin: Int = 5,
     /** Ancien réglage global (remplacé par la destination de chaque blocage), gardé pour la compatibilité. */
     val featureBack: Boolean = true,
+    // Pause d'urgence
+    val pauseUntil: Long = 0L,
+    val pauseMaxPerDay: Int = 3,
+    val pauseWaitSec: Int = 20,
+    val pauseMaxMin: Int = 30,
+    /** La pause reste possible pendant le mode engagement (avec plus d'attente). */
+    val pauseInStrict: Boolean = true,
 ) {
+    fun isPaused(now: Long = System.currentTimeMillis()) = pauseUntil > now
+
     /** Fonctionnalités prédéfinies + règles personnalisées. */
     fun allFeatures(): List<FeatureDef> = Presets.features + customRules.map {
         FeatureDef(
@@ -167,6 +176,8 @@ data class Daily(
     val appMs: Map<String, Int> = emptyMap(),
     /** Nombre de blocages déclenchés aujourd'hui, par appli. */
     val blocks: Map<String, Int> = emptyMap(),
+    /** Pauses d'urgence utilisées aujourd'hui. */
+    val pauses: Int = 0,
 )
 
 data class InstalledApp(val pkg: String, val label: String)

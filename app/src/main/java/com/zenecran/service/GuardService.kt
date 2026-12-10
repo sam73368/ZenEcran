@@ -284,6 +284,11 @@ class GuardService : AccessibilityService() {
         val winPkg = currentApp()
         val usagePkg = UsageRepo.lastForeground
         updateBubble(winPkg)
+        // Pause d'urgence : plus aucun blocage jusqu'à la fin de la pause.
+        if (Store.config.value.isPaused()) {
+            if (overlay?.isShowing == true) overlay?.hide()
+            return
+        }
         if (nowElapsed - lastFgLog > 5000) {
             lastFgLog = nowElapsed
             Log.i(TAG, "FG fenetre=$winPkg journal=$usagePkg evenement=$eventPkg")
@@ -444,6 +449,15 @@ class GuardService : AccessibilityService() {
                 showQuote = cfg.quotes,
                 minimal = cfg.overlayStyle == "minimal",
                 closeSec = cfg.overlayCloseSec,
+                canPause = cfg.pauseMaxPerDay > 0 && Store.daily().pauses < cfg.pauseMaxPerDay && (!cfg.isStrict() || cfg.pauseInStrict),
+                onPause = {
+                    Store.openPause.value = true
+                    startActivity(
+                        Intent(this, com.zenecran.MainActivity::class.java)
+                            .putExtra("pause", true)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                    )
+                },
                 onExtend = {
                     Store.updateDaily { d -> d.copy(extras = d.extras + (pkg to ((d.extras[pkg] ?: 0) + 1))) }
                 },
@@ -455,8 +469,8 @@ class GuardService : AccessibilityService() {
     // ---------------------------------------------------------------- blocage fonctionnalité
 
     private fun featureStep(pkg: String, cfg: Config, countBudget: Boolean) {
-        // Mode capture : on laisse l'utilisateur aller sur l'écran qu'il veut capturer.
-        if (cfg.captureMode) return
+        // Mode capture : on laisse l'utilisateur aller sur l'écran qu'il veut capturer. Pause : rien n'est bloqué.
+        if (cfg.captureMode || cfg.isPaused()) return
         val base = aliases[pkg] ?: pkg
         val cal = Calendar.getInstance()
         val minute = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)

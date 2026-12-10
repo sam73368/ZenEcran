@@ -30,6 +30,9 @@ object Store {
     /** Capture à ouvrir dans l'inspecteur (demandée par le service quand on touche la bulle). */
     val openCapture = MutableStateFlow<String?>(null)
 
+    /** Ouvrir la fenêtre de pause d'urgence (demandé depuis l'écran de blocage). */
+    val openPause = MutableStateFlow(false)
+
     /** Règle dont on choisit la destination sur une capture (mode « choisir un bouton »). */
     val pickTarget = MutableStateFlow<String?>(null)
 
@@ -182,6 +185,11 @@ object Store {
         o.put("extWait", c.extWaitSec)
         o.put("warn", c.warnMin)
         o.put("fBack", c.featureBack)
+        o.put("pause", c.pauseUntil)
+        o.put("pauseMax", c.pauseMaxPerDay)
+        o.put("pauseWait", c.pauseWaitSec)
+        o.put("pauseMin", c.pauseMaxMin)
+        o.put("pauseStrict", c.pauseInStrict)
         return o.toString()
     }
 
@@ -277,6 +285,11 @@ object Store {
                 extWaitSec = o.optInt("extWait", 15),
                 warnMin = o.optInt("warn", 5),
                 featureBack = o.optBoolean("fBack", true),
+                pauseUntil = o.optLong("pause", 0L),
+                pauseMaxPerDay = o.optInt("pauseMax", 3),
+                pauseWaitSec = o.optInt("pauseWait", 20),
+                pauseMaxMin = o.optInt("pauseMin", 30),
+                pauseInStrict = o.optBoolean("pauseStrict", true),
             )
         } catch (e: Exception) {
             Config()
@@ -286,7 +299,7 @@ object Store {
     private fun encodeDaily(d: Daily): String =
         JSONObject().put("day", d.day)
             .put("f", mapObj(d.featureSec)).put("e", mapObj(d.extras))
-            .put("a", mapObj(d.appMs)).put("k", mapObj(d.blocks))
+            .put("a", mapObj(d.appMs)).put("k", mapObj(d.blocks)).put("p", d.pauses)
             .toString()
 
     private fun decodeDaily(s: String?): Daily {
@@ -297,6 +310,7 @@ object Store {
                 o.optString("day", today()),
                 intMap(o.optJSONObject("f")), intMap(o.optJSONObject("e")),
                 intMap(o.optJSONObject("a")), intMap(o.optJSONObject("k")),
+                o.optInt("p", 0),
             )
         } catch (ex: Exception) {
             Daily(day = today())
